@@ -3,8 +3,8 @@
   "version": "0.7.1",
   "private": true,
   "scripts": {
-    "dev": "node scripts/theme.mjs && node scripts/brand.mjs && node scripts/icons.mjs && node scripts/auth-layout.mjs && node scripts/profile-fields.mjs && node scripts/program-upgrade.mjs && node scripts/admin-onboarding.mjs && node scripts/consultations.mjs && node scripts/chats.mjs && next dev",
-    "build": "node scripts/theme.mjs && node scripts/brand.mjs && node scripts/icons.mjs && node scripts/auth-layout.mjs && node scripts/profile-fields.mjs && node scripts/program-upgrade.mjs && node scripts/admin-onboarding.mjs && node scripts/consultations.mjs && node scripts/chats.mjs && next build",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
