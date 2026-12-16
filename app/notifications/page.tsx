@@ -1,0 +1,1 @@
+import {member} from "@/lib/programs";import {NotificationList} from "@/components/notification-list";export const dynamic="force-dynamic";export default async function Page(){const u=await member();return <NotificationList userId={u.id}/>;}

@@ -1,0 +1,1 @@
+import {requireChatUser,listChats} from "@/lib/chats";import {ChatInbox} from "@/components/chat-inbox";export const dynamic="force-dynamic";export default async function Page(){const u=await requireChatUser();return <ChatInbox initial={await listChats(u)} admin={u.admin}/>;}

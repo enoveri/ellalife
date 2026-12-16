@@ -1,0 +1,3 @@
+import "server-only";import {getAccountEntry} from "@/lib/auth/entry";import {redirect} from "next/navigation";
+export async function getAdmin(){const entry=await getAccountEntry();return entry?.admin&&entry.adminReady?entry.user:null;}
+export async function requireAdmin(){const entry=await getAccountEntry();if(!entry)redirect("/auth");if(entry.company&&!entry.admin)redirect("/onboarding/admin");if(!entry.admin)redirect("/customer");if(!entry.adminReady)redirect("/onboarding/admin");return entry.user;}

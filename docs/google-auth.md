@@ -1,0 +1,2 @@
+# Ella authentication
+Managed Neon Auth with custom Google OAuth. Google Identity Services One Tap uses a short-lived server-generated nonce cookie and exchanges the ID token through the Neon Auth SDK, with OAuth redirect fallback. Test in a real browser with an authorized Google account. Google Cloud must allow https://ellalife.org and the callback URL from Neon. No secrets belong in source. Studio restricted to the verified configured admin address. Account and Studio use server-validated sessions. Password reset delivery depends on Neon email configuration.

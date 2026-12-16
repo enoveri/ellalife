@@ -1,0 +1,1 @@
+import {Catalog} from "@/components/catalog";export const metadata={title:"Shop"};export default function Shop(){return <section><div className="space-y-2 px-5 py-8"><p className="text-xs uppercase tracking-wider text-olive">Curated for every day</p><h1 className="font-display text-4xl">Shop Ella</h1><p>Thoughtful finds for your home and routines.</p></div><Catalog/></section>}

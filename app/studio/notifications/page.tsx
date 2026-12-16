@@ -1,0 +1,1 @@
+import {requireAdmin} from "@/lib/auth/admin";import {NotificationList} from "@/components/notification-list";export const dynamic="force-dynamic";export default async function Page(){const u=await requireAdmin();return <NotificationList userId={u.id}/>;}

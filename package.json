@@ -1,0 +1,34 @@
+{
+  "name": "ella-pwa",
+  "version": "0.7.1",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/theme.mjs && node scripts/brand.mjs && node scripts/icons.mjs && node scripts/auth-layout.mjs && node scripts/profile-fields.mjs && node scripts/program-upgrade.mjs && node scripts/admin-onboarding.mjs && node scripts/consultations.mjs && node scripts/chats.mjs && next dev",
+    "build": "node scripts/theme.mjs && node scripts/brand.mjs && node scripts/icons.mjs && node scripts/auth-layout.mjs && node scripts/profile-fields.mjs && node scripts/program-upgrade.mjs && node scripts/admin-onboarding.mjs && node scripts/consultations.mjs && node scripts/chats.mjs && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.468.0",
+    "@radix-ui/react-slot": "^1.2.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.3.0",
+    "sharp": "^0.34.0",
+    "@supabase/supabase-js": "2.120.0",
+    "@neon/auth": "latest",
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "postcss": "^8.5.0"
+  }
+}
