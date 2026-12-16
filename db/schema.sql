@@ -77,7 +77,8 @@ create table ella.goal_consultations (
   assigned_to uuid references neon_auth."user"(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  closed_at timestamptz
+  closed_at timestamptz,
+  fee_ugx bigint check (fee_ugx is null or (fee_ugx > 0 and fee_ugx <= 100000000))
 );
 create index goal_consultations_inbox on ella.goal_consultations (status, updated_at desc);
 create index goal_consultations_user on ella.goal_consultations (user_id, updated_at desc);
@@ -258,6 +259,33 @@ create table ella.reminder_log (
 );
 
 -- ---------- Shop and content ----------
+-- Manual mobile money payments (see db/migrations/0003_manual_payments.sql).
+create table ella.payment_settings (
+  id boolean primary key default true check (id),
+  mtn_number text not null default '', mtn_name text not null default '',
+  airtel_number text not null default '', airtel_name text not null default '',
+  instructions text not null default '',
+  updated_at timestamptz not null default now(), updated_by uuid
+);
+create table ella.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references neon_auth."user"(id),
+  kind text not null check (kind in ('program','consultation','order')),
+  ref_id uuid not null,
+  amount_ugx bigint not null check (amount_ugx > 0),
+  network text not null check (network in ('MTN','Airtel')),
+  payer_phone text not null,
+  transaction_id text not null,
+  status text not null default 'Submitted' check (status in ('Submitted','Confirmed','Rejected')),
+  review_note text not null default '',
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz, reviewed_by uuid
+);
+create index payments_status on ella.payments (status, created_at desc);
+create index payments_ref on ella.payments (kind, ref_id, user_id);
+create unique index payments_transaction_once on ella.payments (network, upper(transaction_id)) where status <> 'Rejected';
+create unique index payments_one_open on ella.payments (kind, ref_id, user_id) where status = 'Submitted';
+
 create table ella.products (
   id text primary key,
   name text not null,
