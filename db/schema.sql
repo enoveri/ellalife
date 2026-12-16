@@ -300,6 +300,21 @@ create index payments_ref on ella.payments (kind, ref_id, user_id);
 create unique index payments_transaction_once on ella.payments (network, upper(transaction_id)) where status <> 'Rejected';
 create unique index payments_one_open on ella.payments (kind, ref_id, user_id) where status = 'Submitted';
 
+-- Private reflection journal (see db/migrations/0005_journal.sql). Admins only ever read rows with shared_at set.
+create table ella.journal_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references neon_auth."user"(id) on delete cascade,
+  title text not null default '' check (length(title) <= 150),
+  body text not null check (length(body) between 1 and 20000),
+  prompt text not null default '' check (length(prompt) <= 300),
+  plan_id uuid references ella.plans(id) on delete set null,
+  shared_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index journal_entries_user on ella.journal_entries (user_id, created_at desc);
+create index journal_entries_shared on ella.journal_entries (user_id, shared_at desc) where shared_at is not null;
+
 create table ella.products (
   id text primary key,
   name text not null,

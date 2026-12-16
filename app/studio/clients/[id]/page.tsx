@@ -7,7 +7,7 @@ import {recentCheckins, streak, todayEAT, shortDay, mood as moodOf, energyLabel}
 import {ugx, orderNumber} from "@/lib/payments";
 import {CheckinChart} from "@/components/checkin-chart";
 import {addClientNote, deleteClientNote} from "../actions";
-import {ArrowLeft, Activity, Target, BookOpen, MessageCircle, Wallet, NotebookPen, LockKeyhole, Phone, Mail} from "lucide-react";
+import {ArrowLeft, Share2, Activity, Target, BookOpen, MessageCircle, Wallet, NotebookPen, LockKeyhole, Phone, Mail} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
   const s = db();
   const p = (await s`select * from ella.profiles where user_id = ${id}::uuid`)[0];
   if (!p) notFound();
-  const [contact, checkins, st, goals, programs, consultations, payments, orders, notes] = await Promise.all([
+  const [contact, checkins, st, goals, programs, consultations, payments, orders, notes, shared] = await Promise.all([
     s`select * from ella.client_contact(${admin.id}::uuid, ${id}::uuid)`,
     recentCheckins(id, 60),
     streak(id),
@@ -45,6 +45,9 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
     s`select id, status, payment_status, subtotal, created_at from ella.orders where user_id = ${id}::uuid order by created_at desc limit 10`,
     s`select n.id, n.body, n.created_at, a.display_name as author from ella.client_notes n
       left join ella.profiles a on a.user_id = n.author_id where n.client_id = ${id}::uuid order by n.created_at desc limit 100`,
+    // Only entries the member chose to share. Private entries are never read here.
+    s`select j.id, j.title, j.body, j.prompt, j.shared_at, j.created_at, g.title as goal from ella.journal_entries j
+      left join ella.plans g on g.id = j.plan_id where j.user_id = ${id}::uuid and j.shared_at is not null order by j.shared_at desc limit 30`,
   ]);
   const email = contact[0]?.email as string | undefined;
   const joined = contact[0]?.joined || p.created_at;
@@ -95,6 +98,22 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
                 </article>
               );
             })}
+          </div>
+
+          <div id="shared" className={cbox}>
+            <h2 className={h2}><Share2 size={22} /> Shared reflections</h2>
+            <p className="text-xs text-[#785c58]">Journal entries this client chose to share with you. Their private entries are not shown.</p>
+            {!shared.length && <p className="text-sm text-[#785c58]">Nothing shared yet.</p>}
+            {shared.map(j => (
+              <details key={j.id} className="border-t border-[#E8BAB9] pt-2 text-sm" open={shared.length === 1}>
+                <summary className="cursor-pointer"><strong>{j.title || String(j.body).split("\n")[0].slice(0, 70)}</strong> <span className="text-xs text-[#785c58]">· shared {date(j.shared_at)}</span></summary>
+                <div className="mt-2 space-y-1">
+                  {j.prompt && <p className="text-xs italic text-[#785c58]">{j.prompt}</p>}
+                  {j.goal && <p className="text-xs">Goal: <strong>{j.goal}</strong></p>}
+                  <p className="whitespace-pre-wrap break-words">{j.body}</p>
+                </div>
+              </details>
+            ))}
           </div>
 
           <div className={cbox}>
