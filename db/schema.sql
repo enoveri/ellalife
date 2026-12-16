@@ -321,6 +321,11 @@ create table ella.subscribers (id uuid primary key default gen_random_uuid(), em
 -- admin_audit and admin_grants allow ella_app select only. Changes to admins go through ella.set_admin().
 
 -- ---------- Functions (all security definer, search_path pg_catalog) ----------
+create or replace function ella.user_exists(uid uuid) returns boolean language sql stable security definer set search_path to 'pg_catalog' as $$
+  select exists (select 1 from neon_auth."user" u where u.id = uid)
+$$;
+-- ella_app cannot read neon_auth directly; use helpers like this one instead.
+
 create or replace function ella.is_admin(actor uuid) returns boolean language sql stable security definer set search_path to 'pg_catalog' as $$
   select exists(select 1 from neon_auth."user" u where u.id=actor and u."emailVerified" and not coalesce(u.banned,false)
     and (lower(u.email) ~ '^[^@[:space:]]+@ellalife[.]org$' or lower(u.email)='ellalifeorg@gmail.com'

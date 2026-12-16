@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       insert into ella.reminder_log (kind, ref, user_id)
       select 'session-soon', d.id::text, e.user_id
       from due d join ella.program_enrollments e on e.program_id = d.program_id
-      join neon_auth."user" u on u.id = e.user_id
+      where ella.user_exists(e.user_id)
       on conflict do nothing returning ref, user_id)
     insert into ella.community_notifications (user_id, title, body, action_path)
     select l.user_id, 'Starting soon: ' || d.title,
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
       select id, assigned_to, '/studio/consultations/' || consultation_id, starts_at, venue, goal_title from due where assigned_to is not null),
     logged as (
       insert into ella.reminder_log (kind, ref, user_id)
-      select 'appointment-soon', t.id::text, t.uid from targets t
+      select 'appointment-soon', t.id::text, t.uid from targets t where ella.user_exists(t.uid)
       on conflict do nothing returning ref, user_id)
     insert into ella.community_notifications (user_id, title, body, action_path)
     select l.user_id, 'Consultation starting soon',
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
         and (a.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date),
     agg as (
       select t.uid, count(*)::int as n, min(t.starts_at) as first
-      from today t join neon_auth."user" u on u.id = t.uid group by t.uid),
+      from today t where ella.user_exists(t.uid) group by t.uid),
     logged as (
       insert into ella.reminder_log (kind, ref, user_id)
       select 'daily-digest', ((now() at time zone 'Africa/Kampala')::date)::text, uid from agg
