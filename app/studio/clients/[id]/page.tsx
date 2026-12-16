@@ -1,0 +1,179 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {requireAdmin} from "@/lib/auth/admin";
+import {db, uuid, date} from "@/lib/programs";
+import {cbox, cin, primary} from "@/lib/consultations";
+import {recentCheckins, streak, todayEAT, shortDay, mood as moodOf, energyLabel} from "@/lib/checkins";
+import {ugx, orderNumber} from "@/lib/payments";
+import {CheckinChart} from "@/components/checkin-chart";
+import {addClientNote, deleteClientNote} from "../actions";
+import {ArrowLeft, Activity, Target, BookOpen, MessageCircle, Wallet, NotebookPen, LockKeyhole, Phone, Mail} from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+export default async function Client({params}: {params: Promise<{id: string}>}) {
+  const admin = await requireAdmin();
+  let id: string;
+  try { id = uuid((await params).id); } catch { notFound(); }
+  const s = db();
+  const p = (await s`select * from ella.profiles where user_id = ${id}::uuid`)[0];
+  if (!p) notFound();
+  const [contact, checkins, st, goals, programs, consultations, payments, orders, notes] = await Promise.all([
+    s`select * from ella.client_contact(${admin.id}::uuid, ${id}::uuid)`,
+    recentCheckins(id, 60),
+    streak(id),
+    s`select g.id, g.title, g.next_action, g.target_date, g.completed_at,
+        (select count(*)::int from ella.daily_checkins c where c.focus_plan_id = g.id) as focus_days
+      from ella.plans g where g.user_id = ${id}::uuid order by g.completed_at nulls first, g.target_date nulls last limit 50`,
+    s`select pr.id, pr.title, e.enrolled_at,
+        (select count(*)::int from ella.program_lessons l where l.program_id = pr.id and l.archived_at is null) as total,
+        (select count(*)::int from ella.program_progress r join ella.program_lessons l on l.id = r.lesson_id
+          where r.user_id = ${id}::uuid and l.program_id = pr.id and l.archived_at is null) as done,
+        (select count(*)::int from ella.program_attendance a join ella.program_sessions m on m.id = a.session_id
+          where a.user_id = ${id}::uuid and m.program_id = pr.id) as attended,
+        (select count(*)::int from ella.program_sessions m where m.program_id = pr.id and m.cancelled_at is null and m.starts_at <= now()) as held
+      from ella.program_enrollments e join ella.programs pr on pr.id = e.program_id
+      where e.user_id = ${id}::uuid order by e.enrolled_at desc`,
+    s`select c.id, c.goal_title, c.status, c.updated_at, c.fee_ugx,
+        exists (select 1 from ella.payments x where x.kind = 'consultation' and x.ref_id = c.id and x.status = 'Confirmed') as paid
+      from ella.goal_consultations c where c.user_id = ${id}::uuid order by c.updated_at desc limit 20`,
+    s`select x.kind, x.ref_id, x.amount_ugx, x.network, x.status, x.created_at, pr.title as program, c.goal_title as goal
+      from ella.payments x
+      left join ella.programs pr on x.kind = 'program' and pr.id = x.ref_id
+      left join ella.goal_consultations c on x.kind = 'consultation' and c.id = x.ref_id
+      where x.user_id = ${id}::uuid order by x.created_at desc limit 15`,
+    s`select id, status, payment_status, subtotal, created_at from ella.orders where user_id = ${id}::uuid order by created_at desc limit 10`,
+    s`select n.id, n.body, n.created_at, a.display_name as author from ella.client_notes n
+      left join ella.profiles a on a.user_id = n.author_id where n.client_id = ${id}::uuid order by n.created_at desc limit 100`,
+  ]);
+  const email = contact[0]?.email as string | undefined;
+  const joined = contact[0]?.joined || p.created_at;
+  const interests = Array.isArray(p.interests) ? (p.interests as string[]) : [];
+  const today = todayEAT();
+  const last30 = checkins.filter(c => c.day > new Date(Date.now() + 3 * 3600_000 - 30 * 86400_000).toISOString().slice(0, 10));
+  const withWords = [...checkins].reverse().filter(c => c.note || c.focus).slice(0, 12);
+  const active = goals.filter(g => !g.completed_at), done = goals.filter(g => g.completed_at);
+  const h2 = "flex items-center gap-2 font-display text-2xl";
+
+  return (
+    <section className="mx-auto max-w-5xl space-y-5 p-5 py-8">
+      <Link href="/studio/clients" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> All clients</Link>
+      <header className="flex flex-wrap items-start gap-4">
+        <div className="grid size-16 shrink-0 place-items-center rounded-full bg-[#F6DAD5] text-2xl font-semibold text-[#9D4455]">{(p.display_name || "E").slice(0, 1).toUpperCase()}</div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs uppercase tracking-widest text-[#9D4455]">Client profile</p>
+          <h1 className="font-display text-4xl break-words">{p.display_name || "Ella member"}</h1>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {p.phone && <a className="inline-flex items-center gap-1 underline" href={"tel:" + String(p.phone).replace(/[^+0-9]/g, "")}><Phone size={14} />{p.phone}</a>}
+            {email && <a className="inline-flex items-center gap-1 break-all underline" href={"mailto:" + email}><Mail size={14} />{email}</a>}
+          </p>
+          <p className="text-xs text-[#785c58]">{[p.city, p.country_code, p.gender && p.gender !== "Prefer not to say" ? p.gender : null].filter(Boolean).join(" · ")}{joined ? " · Joined " + date(joined).replace(/,.*$/, "") : ""}</p>
+        </div>
+      </header>
+      {(p.personal_intention || interests.length > 0) && (
+        <div className={cbox}>
+          {p.personal_intention && <p className="border-l-2 border-[#9D4455] pl-3 italic break-words">"{p.personal_intention}"</p>}
+          {interests.length > 0 && <div className="flex flex-wrap gap-2">{interests.map(x => <span key={x} className="rounded-full bg-[#F6DAD5] px-3 py-1 text-xs">{x}</span>)}</div>}
+        </div>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          <div className={cbox}>
+            <h2 className={h2}><Activity size={22} /> Check-ins</h2>
+            <p className="text-sm">{st.streak > 0 ? `${st.streak}-day streak · ` : ""}{st.total} days in total{checkins.length ? " · last on " + shortDay(checkins[checkins.length - 1].day) : ""}</p>
+            <CheckinChart checkins={last30} end={today} />
+            <h3 className="pt-2 text-sm font-semibold">What they shared</h3>
+            {!withWords.length && <p className="text-sm text-[#785c58]">No notes in the last 60 days.</p>}
+            {withWords.map(c => {
+              const m = moodOf(c.mood);
+              return (
+                <article key={c.day} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
+                  <p className="flex flex-wrap justify-between gap-2 text-xs text-[#785c58]"><span>{shortDay(c.day)}</span><span>{m ? m.emoji + " " + m.label : ""}{c.energy ? " · energy " + energyLabel(c.energy)?.toLowerCase() : ""}</span></p>
+                  {c.focus && <p className="text-xs">Focus: <strong>{c.focus}</strong></p>}
+                  {c.note && <p className="whitespace-pre-wrap break-words">{c.note}</p>}
+                </article>
+              );
+            })}
+          </div>
+
+          <div className={cbox}>
+            <h2 className={h2}><Target size={22} /> Goals</h2>
+            {!goals.length && <p className="text-sm text-[#785c58]">No goals set yet.</p>}
+            {active.map(g => (
+              <article key={g.id} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
+                <p className="font-semibold">{g.title}</p>
+                <p className="text-xs text-[#785c58]">{[g.next_action ? "Next: " + g.next_action : null, g.target_date ? "Target " + String(g.target_date).slice(0, 10) : null, g.focus_days ? `focused on ${g.focus_days} day${g.focus_days === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}</p>
+              </article>
+            ))}
+            {done.length > 0 && <p className="border-t border-[#E8BAB9] pt-2 text-xs text-[#785c58]">Completed: {done.map(g => g.title).join(", ")}</p>}
+          </div>
+
+          <div className={cbox}>
+            <h2 className={h2}><BookOpen size={22} /> Programs</h2>
+            {!programs.length && <p className="text-sm text-[#785c58]">Not enrolled in any program.</p>}
+            {programs.map(x => (
+              <article key={x.id} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
+                <Link className="font-semibold underline" href={"/studio/programs/" + x.id}>{x.title}</Link>
+                <progress className="w-full accent-[#9D4455]" value={x.done} max={Math.max(1, x.total)} />
+                <p className="text-xs text-[#785c58]">{x.done}/{x.total} lessons · attended {x.attended} of {x.held} sessions held</p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          <div className={cbox}>
+            <h2 className={h2}><NotebookPen size={22} /> Coach notes</h2>
+            <p className="flex items-center gap-1 text-xs text-[#785c58]"><LockKeyhole size={13} /> Private to Ella admins. The client never sees these.</p>
+            <form action={addClientNote} className="space-y-2">
+              <input type="hidden" name="client" value={id} />
+              <textarea name="body" required maxLength={4000} rows={3} className={cin} placeholder="Session notes, observations, what to follow up on…" />
+              <button className={primary}>Save note</button>
+            </form>
+            {notes.map(n => (
+              <article key={n.id} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
+                <p className="whitespace-pre-wrap break-words">{n.body}</p>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#785c58]">
+                  <span>{date(n.created_at)}{n.author ? " · " + n.author : ""}</span>
+                  <form action={deleteClientNote}>
+                    <input type="hidden" name="client" value={id} />
+                    <input type="hidden" name="note" value={n.id} />
+                    <button className="underline">Delete</button>
+                  </form>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className={cbox}>
+            <h2 className={h2}><MessageCircle size={22} /> Consultations</h2>
+            {!consultations.length && <p className="text-sm text-[#785c58]">No consultations yet.</p>}
+            {consultations.map(c => (
+              <Link key={c.id} href={"/studio/consultations/" + c.id} className="block border-t border-[#E8BAB9] pt-2 text-sm">
+                <span className="font-semibold underline">{c.goal_title}</span>
+                <span className="block text-xs text-[#785c58]">{c.status} · updated {date(c.updated_at)}{c.fee_ugx ? " · " + ugx(c.fee_ugx) + (c.paid ? " paid" : " unpaid") : ""}</span>
+              </Link>
+            ))}
+          </div>
+
+          <div className={cbox}>
+            <h2 className={h2}><Wallet size={22} /> Payments & orders</h2>
+            {!payments.length && !orders.length && <p className="text-sm text-[#785c58]">No payments yet.</p>}
+            {payments.map((x, i) => (
+              <p key={i} className="border-t border-[#E8BAB9] pt-2 text-sm">
+                <strong>{ugx(x.amount_ugx)}</strong> · {x.network} · {x.status}
+                <span className="block text-xs text-[#785c58]">{x.kind === "program" ? "Program: " + (x.program || "removed") : x.kind === "consultation" ? "Consultation: " + (x.goal || "removed") : "Order #" + orderNumber(String(x.ref_id))} · {date(x.created_at)}</span>
+              </p>
+            ))}
+            {orders.map(o => (
+              <Link key={o.id} href={"/studio/orders#" + o.id} className="block border-t border-[#E8BAB9] pt-2 text-sm">
+                <span className="underline">Order #{orderNumber(String(o.id))}</span> · {ugx(o.subtotal)} · {o.status}{o.payment_status === "Pending" ? " · unpaid" : ""}
+              </Link>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}

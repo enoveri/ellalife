@@ -12,7 +12,7 @@ const STATUSES = ["Processing", "Confirmed", "Dispatched", "Delivered", "Cancell
 
 export default async function Orders() {
   await requireAdmin();
-  const orders = await db()`select o.id, o.status, o.payment_status, o.subtotal, o.delivery, o.created_at, m.display_name as member,
+  const orders = await db()`select o.id, o.user_id, o.status, o.payment_status, o.subtotal, o.delivery, o.created_at, m.display_name as member,
       coalesce((select json_agg(json_build_object('name', coalesce(p.name, i.product_id), 'qty', i.quantity, 'price', i.unit_price) order by p.name)
         from ella.order_items i left join ella.products p on p.id = i.product_id where i.order_id = o.id), '[]') as items,
       (select status from ella.payments x where x.kind = 'order' and x.ref_id = o.id order by x.created_at desc limit 1) as last_payment
@@ -48,7 +48,7 @@ export default async function Orders() {
                 <p className="flex justify-between gap-2 border-t border-[#E8BAB9] pt-1 font-semibold"><span>Subtotal</span><span>{ugx(o.subtotal)}</span></p>
               </div>
               <div className="space-y-1">
-                <p><strong>{d.name || o.member || "Ella member"}</strong> · {d.method || "Delivery"}</p>
+                <p><strong>{d.name || o.member || "Ella member"}</strong> · {d.method || "Delivery"} · <Link className="underline" href={"/studio/clients/" + o.user_id}>Client profile</Link></p>
                 <p>{d.phone}{d.email ? " · " + d.email : ""}</p>
                 <p className="whitespace-pre-wrap break-words">{[d.town, d.address].filter(Boolean).join(" · ")}</p>
               </div>

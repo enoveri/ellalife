@@ -57,8 +57,22 @@ create table ella.daily_checkins (
   user_id uuid not null references neon_auth."user"(id) on delete cascade,
   day date not null,
   created_at timestamptz not null default now(),
+  mood smallint check (mood between 1 and 5),
+  energy smallint check (energy between 1 and 5),
+  focus_plan_id uuid references ella.plans(id) on delete set null,
+  note text not null default '' check (length(note) <= 1000),
+  updated_at timestamptz,
   primary key (user_id, day)
 );
+-- Private coach notes about a client (see db/migrations/0004_checkins_and_clients.sql).
+create table ella.client_notes (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references neon_auth."user"(id) on delete cascade,
+  author_id uuid not null,
+  body text not null check (length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index client_notes_client on ella.client_notes (client_id, created_at desc);
 
 -- ---------- Goal consultations ----------
 create table ella.goal_consultations (
@@ -349,6 +363,10 @@ create table ella.subscribers (id uuid primary key default gen_random_uuid(), em
 -- admin_audit and admin_grants allow ella_app select only. Changes to admins go through ella.set_admin().
 
 -- ---------- Functions (all security definer, search_path pg_catalog) ----------
+create or replace function ella.client_contact(actor uuid, target uuid) returns table(email text, joined timestamptz)
+  language sql stable security definer set search_path to 'pg_catalog' as $$
+  select u.email, u."createdAt" from neon_auth."user" u where u.id = target and ella.is_admin(actor)
+$$;
 create or replace function ella.user_exists(uid uuid) returns boolean language sql stable security definer set search_path to 'pg_catalog' as $$
   select exists (select 1 from neon_auth."user" u where u.id = uid)
 $$;

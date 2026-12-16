@@ -9,7 +9,7 @@ import {Wallet, Smartphone, History} from "lucide-react";
 export const dynamic = "force-dynamic";
 
 type Row = {
-  id: string; kind: string; ref_id: string; amount_ugx: string; network: string; payer_phone: string; transaction_id: string;
+  id: string; user_id: string; kind: string; ref_id: string; amount_ugx: string; network: string; payer_phone: string; transaction_id: string;
   status: string; review_note: string; created_at: string; reviewed_at: string | null; member: string | null; member_phone: string | null;
   program: string | null; goal: string | null; reviewer: string | null;
 };
@@ -64,7 +64,7 @@ export default async function Payments() {
               <dl className="grid gap-1 text-sm sm:grid-cols-2">
                 <div><dt className="inline text-[#785c58]">Transaction ID: </dt><dd className="inline font-mono font-semibold">{r.transaction_id}</dd></div>
                 <div><dt className="inline text-[#785c58]">Paid from: </dt><dd className="inline font-mono">{r.payer_phone}</dd></div>
-                <div><dt className="inline text-[#785c58]">Member: </dt><dd className="inline">{r.member || "Ella member"}{r.member_phone ? " · " + r.member_phone : ""}</dd></div>
+                <div><dt className="inline text-[#785c58]">Member: </dt><dd className="inline"><Link className="underline" href={"/studio/clients/" + r.user_id}>{r.member || "Ella member"}</Link>{r.member_phone ? " · " + r.member_phone : ""}</dd></div>
                 <div><dt className="inline text-[#785c58]">For: </dt><dd className="inline"><Link className="underline" href={w.href}>{w.text}</Link></dd></div>
               </dl>
               <div className="flex flex-wrap items-start gap-2">
