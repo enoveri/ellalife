@@ -1,0 +1,17 @@
+name: Send reminders
+# Calls the app's reminder job every 15 minutes (Vercel's free plan only allows daily cron jobs).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run reminder job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://ellalife.org/api/cron/reminders
