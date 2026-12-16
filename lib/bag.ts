@@ -8,3 +8,4 @@ function parse(raw:string):Bag{try{const o=JSON.parse(raw);if(!o||typeof o!=="ob
 export function setQty(id:string,n:number){if(!allowed.has(id)||!Number.isFinite(n))return;const o=parse(snapshot());if(n<=0)delete o[id];else o[id]=Math.min(99,Math.floor(n));try{localStorage.setItem(KEY,JSON.stringify(o));window.dispatchEvent(new Event("ella:bag"))}catch{}}
 export function add(id:string,n=1){setQty(id,(parse(snapshot())[id]||0)+n)}
 export function useBag(){const raw=useSyncExternalStore(subscribe,snapshot,()=>EMPTY);const bag=parse(raw);const lines=products.filter(p=>bag[p.id]).map(p=>({...p,qty:bag[p.id]}));return {lines,count:lines.reduce((s,p)=>s+p.qty,0),subtotal:lines.reduce((s,p)=>s+p.qty*p.price,0)}}
+export function clearBag(){try{localStorage.setItem(KEY,EMPTY);window.dispatchEvent(new Event("ella:bag"))}catch{}}
