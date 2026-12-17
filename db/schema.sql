@@ -20,8 +20,10 @@ create table ella.profiles (
   admin_onboarding_completed_at timestamptz,
   admin_position text not null default '',
   admin_security_acknowledged_at timestamptz,
+  meeting_url text, -- the coach's reusable online room (0006_calendar.sql)
   constraint ella_profiles_country_code_format check (country_code is null or country_code ~ '^[A-Z]{2}$') not valid,
-  constraint ella_profiles_gender_values check (gender is null or gender in ('Female','Male','Non-binary','Other','Prefer not to say')) not valid
+  constraint ella_profiles_gender_values check (gender is null or gender in ('Female','Male','Non-binary','Other','Prefer not to say')) not valid,
+  constraint ella_profiles_meeting_url_https check (meeting_url is null or (meeting_url ~* '^https://' and length(meeting_url) <= 1000))
 );
 
 create table ella.admin_grants (
@@ -314,6 +316,14 @@ create table ella.journal_entries (
 );
 create index journal_entries_user on ella.journal_entries (user_id, created_at desc);
 create index journal_entries_shared on ella.journal_entries (user_id, shared_at desc) where shared_at is not null;
+
+-- Private calendar subscription feeds (see db/migrations/0006_calendar.sql). The token is the credential for /api/calendar/feed/<token>.ics.
+create table ella.calendar_feeds (
+  user_id uuid primary key references neon_auth."user"(id) on delete cascade,
+  token text not null unique check (token ~ '^[A-Za-z0-9_-]{40,}$'),
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
 
 create table ella.products (
   id text primary key,
