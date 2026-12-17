@@ -4,6 +4,7 @@ import {db,field,uuid} from "@/lib/programs";
 import {parseImage,slugify} from "@/lib/site";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
+import {randomBytes} from "node:crypto";
 
 function refreshSite(slug?:string){revalidatePath("/");revalidatePath("/blog");if(slug)revalidatePath("/blog/"+slug);revalidatePath("/studio/website","layout");}
 
@@ -52,3 +53,14 @@ export async function addStory(f:FormData){const u=await requireAdmin();
   if(!name||quote.length<10||f.get("permission")!=="yes")redirect("/studio/website/stories?error=invalid");
   await db()`insert into ella.testimonials(name,context,quote,status,consent_at,reviewed_at,reviewed_by) values(${name},${context},${quote},'Approved',now(),now(),${u.id}::uuid)`;
   refreshSite();redirect("/studio/website/stories?added=1");}
+
+/** A link Ella can send so someone can share a story without an account. */
+export async function createInvite(f:FormData){const u=await requireAdmin();
+  const label=field(f,"label",60),single=f.get("kind")!=="group";
+  const token=randomBytes(24).toString("base64url");
+  const r=await db()`insert into ella.story_invites(token,label,single_use,expires_at,created_by) values(${token},${label},${single},now()+${single?"60 days":"30 days"}::interval,${u.id}::uuid) returning id`;
+  revalidatePath("/studio/website/stories");redirect("/studio/website/stories?invite="+r[0].id+"#invite");}
+
+export async function revokeInvite(f:FormData){await requireAdmin();const id=uuid(f.get("id"));
+  await db()`update ella.story_invites set revoked_at=coalesce(revoked_at,now()) where id=${id}::uuid`;
+  revalidatePath("/studio/website/stories");redirect("/studio/website/stories#links");}

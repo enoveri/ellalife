@@ -349,3 +349,11 @@
 .rich-text li::marker { color: var(--rose); }
 .rich-text blockquote { padding: 4px 0 4px 18px; border-left: 3px solid var(--rose); font-size: 21px; line-height: 1.5; color: var(--rose-deep); }
 .rich-text strong { font-weight: 650; }
+
+/* Story link type picker */
+.invite-kind { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--hair-2); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.invite-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.invite-kind strong { font-size: 14.5px; font-weight: 650; }
+.invite-kind small { font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.invite-kind:has(input:checked) { border-color: var(--rose); box-shadow: 0 0 0 3px var(--rose-soft); }
+.invite-kind:has(input:focus-visible) { outline: 2px solid var(--rose); outline-offset: 2px; }
