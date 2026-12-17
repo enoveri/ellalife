@@ -4,8 +4,8 @@ import {submitPayment, type PayState} from "@/app/payments/actions";
 
 export type PayNetwork = {network: "MTN" | "Airtel"; label: string; number: string; name: string};
 
-const field = "w-full rounded-xl border border-[#E8BAB9] bg-white px-3 py-3 text-base";
-const button = "inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#9D4455] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60";
+const field = "ui-input";
+const button = "ui-btn w-full";
 
 /** Where to send the money. Shared by the payment form and the shop checkout. */
 export function PayInstructions({amount, networks, instructions}: {amount: string; networks: PayNetwork[]; instructions?: string}) {

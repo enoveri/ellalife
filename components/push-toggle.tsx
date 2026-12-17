@@ -2,9 +2,9 @@
 import {useEffect, useState} from "react";
 import {BellRing, BellOff, Smartphone} from "lucide-react";
 
-const box = "rounded-2xl border border-[#E8BAB9] bg-[#fff9f6] p-4 space-y-3";
-const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#9D4455] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60";
-const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#E8BAB9] px-4 py-3 text-sm font-semibold text-[#9D4455] disabled:opacity-60";
+const box = "ui-card p-4 space-y-3";
+const primary = "ui-btn";
+const secondary = "ui-btn-secondary";
 
 type State = "loading" | "unsupported" | "install" | "denied" | "off" | "on";
 

@@ -1,7 +1,7 @@
 import {CalendarPlus} from "lucide-react";
 import {googleLink,type CalEvent} from "@/lib/calendar";
 
-const chip="inline-flex min-h-10 items-center rounded-xl border border-[#E8BAB9] bg-white px-3 py-2 text-sm font-medium text-[#9D4455]";
+const chip="ui-chip !text-[#9D4455]";
 
 /** "Add to calendar" for one appointment or session: Google, or an .ics file for Apple and Outlook. */
 export function AddToCalendar({kind,id,event}:{kind:"session"|"appointment";id:string;event:CalEvent}){

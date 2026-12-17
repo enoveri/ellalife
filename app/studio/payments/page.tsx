@@ -67,15 +67,15 @@ export default async function Payments() {
                 <div><dt className="inline text-[#785c58]">Member: </dt><dd className="inline"><Link className="underline" href={"/studio/clients/" + r.user_id}>{r.member || "Ella member"}</Link>{r.member_phone ? " · " + r.member_phone : ""}</dd></div>
                 <div><dt className="inline text-[#785c58]">For: </dt><dd className="inline"><Link className="underline" href={w.href}>{w.text}</Link></dd></div>
               </dl>
-              <div className="flex flex-wrap items-start gap-2">
+              <div className="grid gap-2">
                 <form action={confirmPayment}>
                   <input type="hidden" name="payment" value={r.id} />
-                  <button className={primary}>Confirm payment received</button>
+                  <button className={primary + " w-full"}>Confirm payment received</button>
                 </form>
-                <form action={rejectPayment} className="flex min-w-0 flex-1 flex-wrap gap-2">
+                <form action={rejectPayment} className="flex min-w-0 gap-2">
                   <input type="hidden" name="payment" value={r.id} />
                   <input name="note" maxLength={300} className={cin + " min-w-0 flex-1"} placeholder="Reason, e.g. amount was short (optional)" />
-                  <button className={secondary}>Not received</button>
+                  <button className={secondary + " shrink-0"}>Not received</button>
                 </form>
               </div>
             </article>

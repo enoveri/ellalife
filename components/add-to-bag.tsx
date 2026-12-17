@@ -1,1 +1,9 @@
-"use client";import {useState} from "react";import Link from "next/link";import {Minus,Plus,Check} from "lucide-react";import {Button} from "@/components/ui/button";import {add} from "@/lib/bag";export function AddToBag({id}:{id:string}){const [qty,setQty]=useState(1),[added,setAdded]=useState(false);return <div className="space-y-3"><div className="flex gap-3"><div className="flex shrink-0 items-center rounded-md border border-border"><button aria-label="Decrease quantity" className="p-3" onClick={()=>setQty(q=>Math.max(1,q-1))}><Minus size={16}/></button><span className="min-w-6 text-center">{qty}</span><button aria-label="Increase quantity" className="p-3" onClick={()=>setQty(q=>Math.min(99,q+1))}><Plus size={16}/></button></div><Button className="flex-1" onClick={()=>{add(id,qty);setAdded(true)}}>{added?<><Check size={18}/> Added to bag</>:"Add to bag"}</Button></div><Button asChild variant="outline" className="w-full"><Link href="/bag">View shopping bag</Link></Button></div>}
+"use client";import {useState} from "react";import Link from "next/link";import {Minus,Plus,Check,ShoppingBag} from "lucide-react";import {add} from "@/lib/bag";import {money} from "@/lib/products";
+/** Sticky purchase bar on product pages, sitting just above the tab bar. */
+export function AddToBag({id,price}:{id:string;price?:number}){const [qty,setQty]=useState(1),[added,setAdded]=useState(false);
+  return <div className="buy-bar">
+    <div className="buy-qty"><button aria-label="Decrease quantity" onClick={()=>setQty(q=>Math.max(1,q-1))}><Minus size={16}/></button><span className="tabular-nums">{qty}</span><button aria-label="Increase quantity" onClick={()=>setQty(q=>Math.min(99,q+1))}><Plus size={16}/></button></div>
+    {added
+      ?<Link href="/bag" className="ui-btn flex-1"><Check size={18}/> In your bag · View</Link>
+      :<button className="ui-btn flex-1" onClick={()=>{add(id,qty);setAdded(true);try{navigator.vibrate?.(10)}catch{}}}><ShoppingBag size={18}/> Add{price?" · "+money(price*qty):" to bag"}</button>}
+  </div>}

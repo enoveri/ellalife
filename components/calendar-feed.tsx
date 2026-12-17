@@ -4,7 +4,7 @@ import {SITE,feedPath} from "@/lib/calendar";
 import {resetCalendarFeed,stopCalendarFeed} from "@/app/calendar/actions";
 import {CopyField} from "@/components/copy-field";
 
-const chip="inline-flex min-h-10 items-center rounded-xl border border-[#E8BAB9] bg-white px-3 py-2 text-sm font-medium text-[#9D4455]";
+const chip="ui-chip !text-[#9D4455]";
 
 /** Lets a person subscribe their own calendar app to everything they have booked in Ella. */
 export async function CalendarFeed({userId,admin}:{userId:string;admin:boolean}){
@@ -14,7 +14,7 @@ export async function CalendarFeed({userId,admin}:{userId:string;admin:boolean})
     <h2 className="flex items-center gap-2 font-display text-2xl"><CalendarSync size={20} className="text-[#9D4455]" aria-hidden/> Sync with my calendar</h2>
     {!row?<>
       <p className="text-sm text-[#785c58]">Show {what} in Google Calendar, Apple Calendar or Outlook. New times, changes and cancellations update on their own.</p>
-      <form action={resetCalendarFeed}><button className="rounded-xl bg-[#9D4455] px-4 py-3 text-sm font-semibold text-white">Turn on calendar sync</button></form>
+      <form action={resetCalendarFeed}><button className="ui-btn">Turn on calendar sync</button></form>
     </>:<FeedLinks token={String(row.token)} used={!!row.last_used_at} what={what}/>}
   </div>;
 }

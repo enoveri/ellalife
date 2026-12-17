@@ -3,25 +3,25 @@ import {Flame, CheckCircle2, ChevronRight, Eye} from "lucide-react";
 import {checkIn} from "@/app/customer/actions";
 import {MOODS, ENERGY, mood as moodOf, energyLabel, recentCheckins, streak, todayEAT, addDays, type Checkin} from "@/lib/checkins";
 
-const chip = "flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#E8BAB9] bg-white px-2 text-sm has-[:checked]:border-[#9D4455] has-[:checked]:bg-[#9D4455] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#9D4455]";
+const chip = "flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-2xl border border-[rgba(69,44,41,.12)] bg-white px-2 text-sm font-medium shadow-[var(--shadow-sm)] transition duration-200 active:scale-95 has-[:checked]:border-[#9D4455] has-[:checked]:bg-[#9D4455] has-[:checked]:text-white has-[:checked]:shadow-[var(--shadow-rose)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#9D4455]";
 
 export function CheckinForm({today, goals}: {today?: Checkin; goals: {id: string; title: string}[]}) {
   return (
     <form action={checkIn} className="space-y-3">
       <fieldset className="space-y-1">
         <legend className="text-sm font-semibold">How are you feeling?</legend>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 gap-1.5">
           {MOODS.map(m => (
-            <label key={m.v} className={chip + " flex-col py-1 text-xs"}>
+            <label key={m.v} className={chip + " flex-col gap-1 !px-0.5 py-1.5 text-[10.5px] tracking-tight"}>
               <input type="radio" name="mood" value={m.v} required defaultChecked={today?.mood === m.v} className="sr-only" />
-              <span aria-hidden="true" className="text-xl leading-none">{m.emoji}</span>{m.label}
+              <span aria-hidden="true" className="text-[22px] leading-none">{m.emoji}</span>{m.label}
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset className="space-y-1">
         <legend className="text-sm font-semibold">Energy <span className="font-normal text-[#785c58]">(optional)</span></legend>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 gap-1.5">
           {ENERGY.map((e, i) => (
             <label key={e} className={chip} title={e}>
               <input type="radio" name="energy" value={i + 1} defaultChecked={today?.energy === i + 1} className="sr-only" />
@@ -59,10 +59,10 @@ export async function CheckinPanel({userId, intention, goals}: {userId: string; 
   return (
     <div className="dash-panel">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2"><Flame size={21} className="text-[#9D4455]" /><h2 className="font-display text-2xl">Daily check-in</h2></div>
-        {s.streak > 0 && <span className="rounded-full bg-[#F6DAD5] px-3 py-1 text-xs font-semibold">{s.streak}-day streak</span>}
+        <h2 className="font-display text-[22px]">Daily check-in</h2>
+        {s.streak > 0 && <span className="ui-badge gap-1"><Flame size={13} />{s.streak}-day streak</span>}
       </div>
-      {intention && <p className="border-l-2 border-[#9D4455] pl-3 text-sm italic break-words">{intention}</p>}
+      {intention && <p className="rounded-2xl bg-[#FBEAE6] px-4 py-3 font-display text-[17px] italic leading-snug break-words text-[#833646]">“{intention}”</p>}
 
       {today && m ? (
         <div className="space-y-2">
@@ -72,9 +72,9 @@ export async function CheckinPanel({userId, intention, goals}: {userId: string; 
           {today.mood! <= 2 && (
             <p className="rounded-xl border border-[#E8BAB9] p-3 text-sm">Thank you for being honest. Hard days are part of growth. If you'd like support, <Link className="font-semibold text-[#9D4455] underline" href="/customer/consultations">reach out to Ella</Link>.</p>
           )}
-          <details className="rounded-xl border border-[#E8BAB9] bg-white p-3">
-            <summary className="cursor-pointer text-sm font-semibold text-[#9D4455]">Edit today's check-in</summary>
-            <div className="mt-3"><CheckinForm today={today} goals={goals} /></div>
+          <details className="dash-add">
+            <summary>Edit today's check-in</summary>
+            <div className="mt-2"><CheckinForm today={today} goals={goals} /></div>
           </details>
         </div>
       ) : (
@@ -89,7 +89,7 @@ export async function CheckinPanel({userId, intention, goals}: {userId: string; 
           const wm = moodOf(c?.mood);
           const name = new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", weekday: "short"});
           return (
-            <li key={d} className={"rounded-lg py-1 text-xs " + (c ? "bg-[#FFF2EC]" : "")}>
+            <li key={d} className={"rounded-xl py-1.5 text-xs " + (c ? "bg-[#FBEAE6]" : "") + (d === day ? " ring-1 ring-[#9D4455]/40" : "")}>
               <span className="block text-[#785c58]">{name.slice(0, 2)}</span>
               <span aria-hidden="true" className="block text-base leading-6">{c ? wm?.emoji || "✓" : "·"}</span>
               <span className="sr-only">{c ? (wm ? wm.label : "checked in") : "no check-in"}</span>
