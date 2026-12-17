@@ -1,5 +1,4 @@
 import Link from "next/link";
-import {ArrowLeft} from "lucide-react";
 import {member} from "@/lib/programs";
 import {recentCheckins, streak, todayEAT, shortDay, mood as moodOf, energyLabel} from "@/lib/checkins";
 import {CheckinChart} from "@/components/checkin-chart";
@@ -13,7 +12,6 @@ export default async function Checkins() {
   const last30 = rows.filter(r => r.day > new Date(Date.now() + 3 * 3600_000 - 30 * 86400_000).toISOString().slice(0, 10));
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-5 py-8">
-      <Link href="/customer" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> My Ella</Link>
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-widest text-[#9D4455]">Daily check-ins</p>
         <h1 className="font-display text-4xl">Your trends</h1>

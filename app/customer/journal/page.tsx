@@ -2,7 +2,7 @@ import Link from "next/link";
 import {db, member, date} from "@/lib/programs";
 import {cbox, primary, secondary} from "@/lib/consultations";
 import {todaysPrompt, entryLabel, type Entry} from "@/lib/journal";
-import {ArrowLeft, LockKeyhole, Share2, Search, PenLine, Sparkles} from "lucide-react";
+import {LockKeyhole, Share2, Search, PenLine, Sparkles} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,6 @@ export default async function Journal({searchParams}: {searchParams: Promise<{q?
   const today = todaysPrompt();
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-5 py-8">
-      <Link href="/customer" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> My Ella</Link>
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-widest text-[#9D4455]">Reflection journal</p>
         <h1 className="font-display text-4xl">My journal</h1>

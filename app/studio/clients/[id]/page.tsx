@@ -60,7 +60,7 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
 
   return (
     <section className="mx-auto max-w-5xl space-y-5 p-5 py-8">
-      <Link href="/studio/clients" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> All clients</Link>
+      <Link href="/studio/clients" className="ui-link"><ArrowLeft size={16} /> All clients</Link>
       <header className="flex flex-wrap items-start gap-4">
         <div className="grid size-16 shrink-0 place-items-center rounded-full bg-[#F6DAD5] text-2xl font-semibold text-[#9D4455]">{(p.display_name || "E").slice(0, 1).toUpperCase()}</div>
         <div className="min-w-0 flex-1 space-y-1">

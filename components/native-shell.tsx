@@ -19,6 +19,14 @@ const more=[
 /** A light tick on Android when tapping app chrome; iOS ignores it. */
 const tick=()=>{try{navigator.vibrate?.(6)}catch{}};
 
+/** Where the header back button goes: the screen "above" this one, like a native app. Null = use history. */
+function parentOf(path:string):string|null{
+  if(path==="/bag")return "/shop";
+  if(path==="/checkout")return "/bag";
+  if(/^\/customer\/orders\//.test(path))return "/customer";
+  if(/^\/(customer|programs|shop)\/.+/.test(path))return path.replace(/\/[^/]+$/,"");
+  return null;
+}
 export function NativeShell({children}:{children:React.ReactNode}){
   const path=usePathname(),router=useRouter(),[open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),[unread,setUnread]=useState(0);
   const auth=path==="/auth"||path.startsWith("/auth/"),studio=path.startsWith("/studio"),customer=path.startsWith("/customer");
@@ -44,7 +52,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
     <header className="native-header" data-scrolled={scrolled||undefined}>
       <div className="native-header-inner">
         {detail
-          ?<button aria-label="Go back" className="native-icon native-back" onClick={()=>{tick();if(history.length>1)router.back();else router.push("/")}}><ChevronLeft size={26} strokeWidth={2.1}/></button>
+          ?<button aria-label="Go back" className="native-icon native-back" onClick={()=>{tick();const up=parentOf(path);if(up)router.push(up);else if(history.length>1)router.back();else router.push("/")}}><ChevronLeft size={26} strokeWidth={2.1}/></button>
           :<button aria-label="Open menu" className="native-icon" onClick={()=>{tick();setOpen(true)}}><Menu size={22} strokeWidth={1.9}/></button>}
         {path==="/"
           ?<Link href="/" aria-label="Ella home" className="native-logo-link"><img src="/brand/ella-logo.svg" alt="Ella Life" className="native-logo"/></Link>

@@ -1,9 +1,7 @@
-import Link from "next/link";
 import {notFound} from "next/navigation";
 import {db, member, uuid, date} from "@/lib/programs";
 import {JournalEditor} from "@/components/journal-editor";
 import {deleteEntry} from "../actions";
-import {ArrowLeft} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +16,6 @@ export default async function EditEntry({params, searchParams}: {params: Promise
   const saved = (await searchParams).saved === "1";
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-5 py-8">
-      <Link href="/customer/journal" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> My journal</Link>
       <header className="space-y-1">
         <p className="text-xs text-[#785c58]">Written {date(e.created_at)}{e.updated_at && String(e.updated_at) !== String(e.created_at) ? " · edited " + date(e.updated_at) : ""}</p>
         <h1 className="font-display text-4xl">Journal entry</h1>

@@ -1,10 +1,8 @@
-import Link from "next/link";
 import {notFound} from "next/navigation";
 import {db, member, uuid, date} from "@/lib/programs";
 import {ugx, orderNumber} from "@/lib/payments";
 import {cbox} from "@/lib/consultations";
 import {PaymentPanel} from "@/components/payment-panel";
-import {ArrowLeft} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +21,6 @@ export default async function Order({params}: {params: Promise<{id: string}>}) {
   const step = STEPS.indexOf(o.status);
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-5 py-8">
-      <Link href="/customer" className="flex items-center gap-2 text-sm underline"><ArrowLeft size={16} /> My Ella</Link>
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-widest text-[#9D4455]">Shop order · {date(o.created_at)}</p>
         <h1 className="font-display text-4xl">Order #{orderNumber(id)}</h1>
