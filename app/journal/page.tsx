@@ -1,1 +1,3 @@
-import Link from "next/link";export const metadata={title:"The Ella edit"};export default function Page(){return <section className="space-y-4 px-6 py-12"><p className="text-xs uppercase tracking-wider text-olive">Ella</p><h1 className="font-display text-4xl md:text-6xl">The Ella edit</h1><p className="max-w-xl">Thoughtful reads for a more intentional everyday.</p><p className="text-sm text-espresso/70">Development foundation. This module is not yet connected.</p><Link href="/" className="underline">Return home</Link></section>}
+import {permanentRedirect} from "next/navigation";
+/** The old "Ella edit" placeholder; articles now live at /blog. */
+export default function Page(){permanentRedirect("/blog");}

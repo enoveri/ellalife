@@ -2,15 +2,16 @@
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight} from "lucide-react";
+import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight,Newspaper,Quote} from "lucide-react";
 import {BagLink} from "@/components/bag-link";
 import {Sheet} from "@/components/sheet";
 
-const tabs=[{label:"Home",url:"/",Icon:Home},{label:"Shop",url:"/shop",Icon:ShoppingBag},{label:"Programs",url:"/programs",Icon:BookOpen},{label:"Chats",url:"/chats",Icon:MessageCircle},{label:"Account",url:"/account",Icon:UserRound}];
+const tabs=[{label:"Home",url:"/",Icon:Home},{label:"Shop",url:"/shop",Icon:ShoppingBag},{label:"Programs",url:"/programs",Icon:BookOpen},{label:"Chats",url:"/chats",Icon:MessageCircle},{label:"My space",url:"/account",Icon:UserRound}];
 const more=[
   {label:"My journal",hint:"Private reflections",url:"/customer/journal",Icon:NotebookPen},
   {label:"Experiences",hint:"Workshops and vision sessions",url:"/experiences",Icon:CalendarDays},
-  {label:"The Ella edit",hint:"Articles and inspiration",url:"/journal",Icon:BookOpen},
+  {label:"The Ella edit",hint:"Articles and inspiration from Ella",url:"/blog",Icon:Newspaper},
+  {label:"Share your story",hint:"Tell others how Ella helped you",url:"/customer/story",Icon:Quote},
   {label:"Shopping bag",hint:"Your selected products",url:"/bag",Icon:ShoppingBag},
   {label:"Install Ella",hint:"Add Ella to your home screen",url:"/install",Icon:Download},
   {label:"Ella Studio",hint:"Coach workspace",url:"/studio",Icon:LayoutDashboard},
@@ -27,20 +28,26 @@ function parentOf(path:string):string|null{
   if(/^\/(customer|programs|shop)\/.+/.test(path))return path.replace(/\/[^/]+$/,"");
   return null;
 }
+type Me={signedIn:boolean;name?:string;photo?:string|null;initial?:string;color?:string;unread?:number};
+/** The member's photo, or a Google-style letter avatar. */
+function Avatar({me,on}:{me:Me;on:boolean}){const [broken,setBroken]=useState(false);return <span className={"tab-avatar"+(on?" is-on":"")} aria-hidden>{me.photo&&!broken?<img src={me.photo} alt="" referrerPolicy="no-referrer" onError={()=>setBroken(true)}/>:<span style={{background:me.color}}>{me.initial}</span>}</span>}
 export function NativeShell({children}:{children:React.ReactNode}){
-  const path=usePathname(),router=useRouter(),[open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),[unread,setUnread]=useState(0);
+  const path=usePathname(),router=useRouter(),[open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),[me,setMe]=useState<Me|null>(null);const unread=me?.unread||0;
   const auth=path==="/auth"||path.startsWith("/auth/"),studio=path.startsWith("/studio"),customer=path.startsWith("/customer");
   const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/install"||path==="/notifications"||/^\/customer\/.+/.test(path);
   const active=(url:string)=>url==="/"?path==="/":url==="/account"?path.startsWith("/account")||customer:path.startsWith(url);
   const current=tabs.findIndex(t=>active(t.url));
-  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My Ella":tabs[current]?.label||"Ella";
+  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":tabs[current]?.label||"Ella";
 
   useEffect(()=>{setOpen(false)},[path]);
   useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[path]);
   // Refresh data when the app comes back to the foreground, like a native app.
   useEffect(()=>{if(auth)return;const on=()=>{if(document.visibilityState==="visible")router.refresh();};document.addEventListener("visibilitychange",on);return()=>document.removeEventListener("visibilitychange",on)},[auth,router]);
   // Unread notification dot.
-  useEffect(()=>{if(auth||studio)return;let live=true;fetch("/api/notifications/unread",{cache:"no-store"}).then(r=>r.ok?r.json():{count:0}).then(d=>{if(live)setUnread(Number(d.count)||0)}).catch(()=>{});return()=>{live=false}},[path,auth,studio]);
+  // Who is signed in: photo for the My space tab and the unread dot.
+  useEffect(()=>{if(auth||studio)return;let live=true;fetch("/api/me",{cache:"no-store"}).then(r=>r.ok?r.json():null).then((d:Me|null)=>{if(live&&d)setMe(d)}).catch(()=>{});return()=>{live=false}},[path,auth,studio]);
+  // The installed app opens on My space for signed-in members (once per launch).
+  useEffect(()=>{try{if(sessionStorage.getItem("ella-launched"))return;sessionStorage.setItem("ella-launched","1");const standalone=matchMedia("(display-mode: standalone)").matches||(navigator as Navigator&{standalone?:boolean}).standalone;if(standalone&&location.pathname==="/"&&!location.search)fetch("/api/me",{cache:"no-store"}).then(r=>r.json()).then((d:Me)=>{if(d.signedIn&&location.pathname==="/")router.replace("/account")}).catch(()=>{})}catch{}},[router]);
   usePullToRefresh(!auth&&!studio,()=>router.refresh());
 
   if(auth)return <main className="native-auth" id="ella-main">{children}</main>;
@@ -62,13 +69,13 @@ export function NativeShell({children}:{children:React.ReactNode}){
           <BagLink/>
         </div>
       </div>
-      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}>Journal</Link><Link href="/experiences" aria-current={path.startsWith("/experiences")?"page":undefined}>Experiences</Link></nav>
+      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}>Blog</Link></nav>
     </header>
     <div className="native-ptr" aria-hidden><span/></div>
     <main id="ella-main" className="native-content" key={path}>{children}</main>
     {path!=="/checkout"&&<nav className="native-tabbar" aria-label="Main navigation" style={{"--tab":current} as React.CSSProperties} data-none={current<0||undefined}>
       <span className="native-tab-indicator" aria-hidden/>
-      {tabs.map(({label,url,Icon},i)=>{const on=i===current;return <Link key={url} href={url} onClick={onTab(url,i)} aria-current={on?"page":undefined} className={"native-tab"+(on?" selected":"")}><Icon size={22} strokeWidth={on?2.2:1.7}/><small>{label}</small></Link>})}
+      {tabs.map(({label,url,Icon},i)=>{const on=i===current;return <Link key={url} href={url} onClick={onTab(url,i)} aria-current={on?"page":undefined} className={"native-tab"+(on?" selected":"")}>{url==="/account"&&me?.signedIn?<Avatar me={me} on={on}/>:<Icon size={22} strokeWidth={on?2.2:1.7}/>}<small>{label}</small></Link>})}
     </nav>}
     <Sheet open={open} onClose={()=>setOpen(false)} title="Your Ella space">
       <div className="ui-list">{more.map(({label,hint,url,Icon})=><Link key={url} href={url} onClick={()=>setOpen(false)} className="ui-row"><span className="ui-icon"><Icon size={20}/></span><span className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold">{label}</strong><small className="text-[13px] text-[#785c58]">{hint}</small></span><ChevronRight size={17} className="text-[#A08A85]"/></Link>)}</div>

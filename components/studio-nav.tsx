@@ -4,7 +4,7 @@ import {usePathname} from "next/navigation";
 import {useEffect,useRef} from "react";
 import {Bell,ArrowUpRight,UserRound} from "lucide-react";
 
-type Counts={unread:number;requests:number;payments:number};
+type Counts={unread:number;requests:number;payments:number;stories:number};
 
 /** Studio top bar: title, quick icons, and a scrollable row of sections with the current one highlighted. */
 export function StudioNav({counts}:{counts:Counts}){
@@ -16,6 +16,7 @@ export function StudioNav({counts}:{counts:Counts}){
     {href:"/studio/consultations",label:"Consultations",n:counts.requests},
     {href:"/studio/payments",label:"Payments",n:counts.payments},
     {href:"/studio/orders",label:"Orders"},
+    {href:"/studio/website",label:"Website",n:counts.stories},
     {href:"/studio/notifications",label:"Notifications",n:counts.unread},
     {href:"/studio/users",label:"Users & admins"},
     {href:"/chats",label:"Chats"},
