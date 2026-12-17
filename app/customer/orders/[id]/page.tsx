@@ -1,6 +1,8 @@
 import {notFound} from "next/navigation";
+import {Banknote, MapPin} from "lucide-react";
 import {db, member, uuid, date} from "@/lib/programs";
 import {ugx, orderNumber} from "@/lib/payments";
+import {mapsLink, placeLine, type Delivery} from "@/lib/delivery";
 import {cbox} from "@/lib/consultations";
 import {PaymentPanel} from "@/components/payment-panel";
 
@@ -17,8 +19,12 @@ export default async function Order({params}: {params: Promise<{id: string}>}) {
   if (!o) notFound();
   const items = await s`select coalesce(p.name, i.product_id) as name, i.quantity, i.unit_price
     from ella.order_items i left join ella.products p on p.id = i.product_id where i.order_id = ${id}::uuid order by p.name`;
-  const d = (o.delivery || {}) as Record<string, string>;
+  const d = (o.delivery || {}) as Partial<Delivery>;
   const step = STEPS.indexOf(o.status);
+  const fee = Number(o.delivery_fee || 0);
+  const total = Number(o.subtotal) + fee;
+  const paid = o.payment_status === "Paid";
+  const map = mapsLink(d);
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-5 py-8">
       <header className="space-y-1">
@@ -37,7 +43,22 @@ export default async function Order({params}: {params: Promise<{id: string}>}) {
       {o.status !== "Cancelled" && (
         <div className={cbox}>
           <h2 className="font-display text-2xl">Payment</h2>
-          <PaymentPanel kind="order" refId={id} userId={u.id} amount={Number(o.subtotal)} label="Submit payment" />
+          {o.payment_method === "cod" && !paid ? (
+            <>
+              <p className="flex items-start gap-2 rounded-xl bg-[#FFF2EC] p-3 text-sm">
+                <Banknote size={18} className="mt-0.5 shrink-0" aria-hidden />
+                <span><strong>Cash on delivery.</strong> Please have {ugx(total)} ready when your order arrives{fee ? "" : ", plus any delivery cost Ella agrees with you"}.</span>
+              </p>
+              <details className="dash-add">
+                <summary>Prefer to pay by mobile money now?</summary>
+                <div className="pt-3">
+                  <PaymentPanel kind="order" refId={id} userId={u.id} amount={total} label="Submit payment" paid={false} />
+                </div>
+              </details>
+            </>
+          ) : (
+            <PaymentPanel kind="order" refId={id} userId={u.id} amount={total} label="Submit payment" paid={paid} />
+          )}
         </div>
       )}
 
@@ -46,13 +67,21 @@ export default async function Order({params}: {params: Promise<{id: string}>}) {
         {items.map((i, n) => (
           <p key={n} className="flex justify-between gap-3 text-sm"><span>{i.name} × {i.quantity}</span><strong className="shrink-0">{ugx(Number(i.unit_price) * Number(i.quantity))}</strong></p>
         ))}
-        <p className="flex justify-between border-t border-[#E8BAB9] pt-3 font-bold"><span>Subtotal</span><span>{ugx(o.subtotal)}</span></p>
-        <p className="text-xs text-[#785c58]">Any delivery cost is agreed with Ella when arranging delivery.</p>
+        <p className="flex justify-between border-t border-[#E8BAB9] pt-3 text-sm"><span>Subtotal</span><span>{ugx(o.subtotal)}</span></p>
+        {fee ? <p className="flex justify-between text-sm"><span>Delivery</span><span>{ugx(fee)}</span></p> : null}
+        <p className="flex justify-between font-bold"><span>Total</span><span>{ugx(total)}</span></p>
+        {!fee && <p className="text-xs text-[#785c58]">Any delivery cost is agreed with Ella when arranging delivery.</p>}
       </div>
 
       <div className={cbox}>
-        <h2 className="font-display text-2xl">{d.method === "Pickup" ? "Pickup" : "Delivery"}</h2>
-        <p className="text-sm">{d.name}<br />{d.phone}{d.email ? " · " + d.email : ""}<br />{[d.town, d.address].filter(Boolean).join(" · ")}</p>
+        <h2 className="flex items-center gap-2 font-display text-2xl"><MapPin size={20} aria-hidden /> {d.method === "Pickup" ? "Pickup" : "Delivery"}</h2>
+        <div className="space-y-1 text-sm">
+          <p>{d.name}{d.phone ? " · " + d.phone : ""}{d.email ? " · " + d.email : ""}</p>
+          <p>{placeLine(d)}</p>
+          {d.notes ? <p className="text-[#785c58]">{d.notes}</p> : null}
+          {map ? <p><a className="ui-link" href={map} target="_blank" rel="noreferrer">{typeof d.lat === "number" ? "Your shared location on the map" : "Find on the map"}</a></p> : null}
+        </div>
+        <p className="text-xs text-[#785c58]">Need to change the address? Message Ella and she'll update it.</p>
       </div>
     </section>
   );

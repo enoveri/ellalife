@@ -6,19 +6,26 @@ import {cbox, cin, primary} from "@/lib/consultations";
 import {recentCheckins, streak, todayEAT, shortDay, mood as moodOf, energyLabel} from "@/lib/checkins";
 import {ugx, orderNumber} from "@/lib/payments";
 import {CheckinChart} from "@/components/checkin-chart";
-import {addClientNote, deleteClientNote} from "../actions";
+import {addClientNote, deleteClientNote, grantProgramAccess, removeProgramAccess} from "../actions";
+import {recordPayment} from "../../payments/actions";
+import {payerLine} from "@/lib/payments";
+import {StudioFlash} from "@/components/studio-flash";
+import {PaymentEditor} from "@/components/payment-editor";
+import {ManualPaymentFields} from "@/components/manual-payment-fields";
+import {secondary} from "@/lib/consultations";
 import {ArrowLeft, Share2, Activity, Target, BookOpen, MessageCircle, Wallet, NotebookPen, LockKeyhole, Phone, Mail} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function Client({params}: {params: Promise<{id: string}>}) {
+export default async function Client({params, searchParams}: {params: Promise<{id: string}>; searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const admin = await requireAdmin();
   let id: string;
   try { id = uuid((await params).id); } catch { notFound(); }
   const s = db();
   const p = (await s`select * from ella.profiles where user_id = ${id}::uuid`)[0];
   if (!p) notFound();
-  const [contact, checkins, st, goals, programs, consultations, payments, orders, notes, shared] = await Promise.all([
+  const q = await searchParams;
+  const [contact, checkins, st, goals, programs, consultations, payments, orders, notes, shared, catalog] = await Promise.all([
     s`select * from ella.client_contact(${admin.id}::uuid, ${id}::uuid)`,
     recentCheckins(id, 60),
     streak(id),
@@ -37,18 +44,27 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
     s`select c.id, c.goal_title, c.status, c.updated_at, c.fee_ugx,
         exists (select 1 from ella.payments x where x.kind = 'consultation' and x.ref_id = c.id and x.status = 'Confirmed') as paid
       from ella.goal_consultations c where c.user_id = ${id}::uuid order by c.updated_at desc limit 20`,
-    s`select x.kind, x.ref_id, x.amount_ugx, x.network, x.status, x.created_at, pr.title as program, c.goal_title as goal
+    s`select x.*, pr.title as program, c.goal_title as goal
       from ella.payments x
       left join ella.programs pr on x.kind = 'program' and pr.id = x.ref_id
       left join ella.goal_consultations c on x.kind = 'consultation' and c.id = x.ref_id
       where x.user_id = ${id}::uuid order by x.created_at desc limit 15`,
-    s`select id, status, payment_status, subtotal, created_at from ella.orders where user_id = ${id}::uuid order by created_at desc limit 10`,
+    s`select id, status, payment_status, payment_method, subtotal, delivery_fee, created_at from ella.orders where user_id = ${id}::uuid order by created_at desc limit 10`,
     s`select n.id, n.body, n.created_at, a.display_name as author from ella.client_notes n
       left join ella.profiles a on a.user_id = n.author_id where n.client_id = ${id}::uuid order by n.created_at desc limit 100`,
     // Only entries the member chose to share. Private entries are never read here.
     s`select j.id, j.title, j.body, j.prompt, j.shared_at, j.created_at, g.title as goal from ella.journal_entries j
       left join ella.plans g on g.id = j.plan_id where j.user_id = ${id}::uuid and j.shared_at is not null order by j.shared_at desc limit 30`,
+    s`select id, title, price_ugx, published from ella.programs order by published desc, title limit 200`,
   ]);
+  const enrolled = new Set(programs.map(x => String(x.id)));
+  const back = "/studio/clients/" + id;
+  const owed = [
+    ...orders.filter(o => o.payment_status !== "Paid" && o.status !== "Cancelled")
+      .map(o => ({v: "order:" + o.id, label: `Order #${orderNumber(String(o.id))} · ${ugx(Number(o.subtotal) + Number(o.delivery_fee || 0))}${o.payment_method === "cod" ? " · cash on delivery" : ""}`})),
+    ...consultations.filter(c => c.fee_ugx && !c.paid).map(c => ({v: "consultation:" + c.id, label: `Consultation: ${c.goal_title} · ${ugx(c.fee_ugx)}`})),
+    ...catalog.filter(x => !enrolled.has(String(x.id)) && Number(x.price_ugx) > 0).map(x => ({v: "program:" + x.id, label: `Program: ${x.title} · ${ugx(x.price_ugx)}`})),
+  ];
   const email = contact[0]?.email as string | undefined;
   const joined = contact[0]?.joined || p.created_at;
   const interests = Array.isArray(p.interests) ? (p.interests as string[]) : [];
@@ -73,6 +89,7 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
           <p className="text-xs text-[#785c58]">{[p.city, p.country_code, p.gender && p.gender !== "Prefer not to say" ? p.gender : null].filter(Boolean).join(" · ")}{joined ? " · Joined " + date(joined).replace(/,.*$/, "") : ""}</p>
         </div>
       </header>
+      <StudioFlash error={q.error} saved={q.saved} />
       {(p.personal_intention || interests.length > 0) && (
         <div className={cbox}>
           {p.personal_intention && <p className="border-l-2 border-[#9D4455] pl-3 italic break-words">"{p.personal_intention}"</p>}
@@ -136,8 +153,26 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
                 <Link className="font-semibold underline" href={"/studio/programs/" + x.id}>{x.title}</Link>
                 <progress className="w-full accent-[#9D4455]" value={x.done} max={Math.max(1, x.total)} />
                 <p className="text-xs text-[#785c58]">{x.done}/{x.total} lessons · attended {x.attended} of {x.held} sessions held</p>
+                <form action={removeProgramAccess}>
+                  <input type="hidden" name="client" value={id} />
+                  <input type="hidden" name="program" value={x.id} />
+                  <button className="text-xs text-[#9D4455] underline">Remove access</button>
+                </form>
               </article>
             ))}
+            {catalog.some(x => !enrolled.has(String(x.id))) && (
+              <details className="dash-add">
+                <summary>Give access to a program</summary>
+                <form action={grantProgramAccess} className="flex flex-wrap gap-2 pt-2">
+                  <input type="hidden" name="client" value={id} />
+                  <select name="program" required className={cin + " min-w-0 flex-1"} aria-label="Program">
+                    {catalog.filter(x => !enrolled.has(String(x.id))).map(x => <option key={x.id} value={x.id}>{x.title}{x.published ? "" : " (draft)"}{Number(x.price_ugx) > 0 ? " · " + ugx(x.price_ugx) : " · free"}</option>)}
+                  </select>
+                  <button className={secondary}>Give access</button>
+                </form>
+                <p className="pt-2 text-xs text-[#785c58]">No payment needed. If they paid you, record it below instead: that gives access too.</p>
+              </details>
+            )}
           </div>
         </div>
 
@@ -179,17 +214,33 @@ export default async function Client({params}: {params: Promise<{id: string}>}) 
           <div className={cbox}>
             <h2 className={h2}><Wallet size={22} /> Payments & orders</h2>
             {!payments.length && !orders.length && <p className="text-sm text-[#785c58]">No payments yet.</p>}
-            {payments.map((x, i) => (
-              <p key={i} className="border-t border-[#E8BAB9] pt-2 text-sm">
-                <strong>{ugx(x.amount_ugx)}</strong> · {x.network} · {x.status}
-                <span className="block text-xs text-[#785c58]">{x.kind === "program" ? "Program: " + (x.program || "removed") : x.kind === "consultation" ? "Consultation: " + (x.goal || "removed") : "Order #" + orderNumber(String(x.ref_id))} · {date(x.created_at)}</span>
-              </p>
+            {payments.map(x => (
+              <div key={x.id} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
+                <p><strong>{ugx(x.amount_ugx)}</strong> · {x.status}</p>
+                <p className="text-xs text-[#785c58]">{x.kind === "program" ? "Program: " + (x.program || "removed") : x.kind === "consultation" ? "Consultation: " + (x.goal || "removed") : "Order #" + orderNumber(String(x.ref_id))} · {payerLine(x)} · {date(x.created_at)}{x.recorded_by ? " · recorded by admin" : ""}</p>
+                <PaymentEditor p={x as Parameters<typeof PaymentEditor>[0]["p"]} back={back} />
+              </div>
             ))}
             {orders.map(o => (
-              <Link key={o.id} href={"/studio/orders#" + o.id} className="block border-t border-[#E8BAB9] pt-2 text-sm">
-                <span className="underline">Order #{orderNumber(String(o.id))}</span> · {ugx(o.subtotal)} · {o.status}{o.payment_status === "Pending" ? " · unpaid" : ""}
+              <Link key={o.id} href={"/studio/orders/" + o.id} className="block border-t border-[#E8BAB9] pt-2 text-sm">
+                <span className="underline">Order #{orderNumber(String(o.id))}</span> · {ugx(Number(o.subtotal) + Number(o.delivery_fee || 0))} · {o.status}{o.payment_status === "Pending" ? (o.payment_method === "cod" ? " · cash on delivery, unpaid" : " · unpaid") : ""}
               </Link>
             ))}
+            {owed.length > 0 && (
+              <details className="dash-add">
+                <summary>Record a payment you received</summary>
+                <form action={recordPayment} className="space-y-3 pt-2">
+                  <input type="hidden" name="user" value={id} />
+                  <input type="hidden" name="back" value={back} />
+                  <label className="block text-sm">What it's for
+                    <select name="for" required className={cin}>{owed.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}</select>
+                  </label>
+                  <ManualPaymentFields d={{payer_name: p.display_name, payer_phone: p.phone}} amountHint="Leave blank for the full price" />
+                  <p className="text-xs text-[#785c58]">It counts as confirmed straight away: programs open, orders are marked paid, and the client is notified.</p>
+                  <button className={secondary + " w-full"}>Record payment</button>
+                </form>
+              </details>
+            )}
           </div>
         </aside>
       </div>

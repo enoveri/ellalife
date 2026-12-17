@@ -2,11 +2,12 @@
 import {revalidatePath} from "next/cache";
 import {db, member, uuid} from "@/lib/programs";
 import {products} from "@/lib/products";
-import {readPayment, paymentError, notifyAdminsOfPayment, ugx, orderNumber, PHONE} from "@/lib/payments";
+import {readPayment, paymentError, notifyAdmins, notifyAdminsOfPayment, ugx, orderNumber, payerLine} from "@/lib/payments";
+import {readDelivery, placeLine, type Delivery} from "@/lib/delivery";
 
 export type PayState = {ok?: boolean; error?: string};
 
-/** A member submits the transaction ID for a program, consultation or order they paid for by mobile money. */
+/** A member tells Ella who paid (number, registered name, transaction ID if they have it) for a program, consultation or order. */
 export async function submitPayment(_: PayState, f: FormData): Promise<PayState> {
   const u = await member();
   let kind: string, ref: string, p: ReturnType<typeof readPayment>;
@@ -23,15 +24,15 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
   try {
     if (kind === "program") {
       const r = await s`with pay as (
-          insert into ella.payments (user_id, kind, ref_id, amount_ugx, network, payer_phone, transaction_id)
-          select ${u.id}::uuid, 'program', p.id, p.price_ugx, ${p.network}, ${p.phone}, ${p.transaction}
+          insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
+          select ${u.id}::uuid, 'program', p.id, p.price_ugx, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction}
           from ella.programs p
           where p.id = ${ref}::uuid and p.published and p.price_ugx > 0
             and not exists (select 1 from ella.program_enrollments e where e.program_id = p.id and e.user_id = ${u.id}::uuid)
-          returning ref_id, amount_ugx, transaction_id),
+          returning ref_id, amount_ugx, coalesce(transaction_id, payer_name || ' ' || payer_phone) as reference),
         req as (
           insert into ella.program_enrollment_requests (program_id, user_id, price_ugx, reference)
-          select ref_id, ${u.id}::uuid, amount_ugx, transaction_id from pay
+          select ref_id, ${u.id}::uuid, amount_ugx, reference from pay
           on conflict (program_id, user_id) do update set status = 'Pending', reference = excluded.reference,
             price_ugx = excluded.price_ugx, reviewed_at = null, reviewed_by = null
           returning program_id)
@@ -42,8 +43,8 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
       revalidatePath("/programs/" + ref);
       revalidatePath("/studio/programs/" + ref);
     } else if (kind === "consultation") {
-      const r = await s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, network, payer_phone, transaction_id)
-        select ${u.id}::uuid, 'consultation', c.id, c.fee_ugx, ${p.network}, ${p.phone}, ${p.transaction}
+      const r = await s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
+        select ${u.id}::uuid, 'consultation', c.id, c.fee_ugx, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction}
         from ella.goal_consultations c
         where c.id = ${ref}::uuid and c.user_id = ${u.id}::uuid and c.fee_ugx is not null and c.status <> 'Closed'
           and not exists (select 1 from ella.payments x where x.kind = 'consultation' and x.ref_id = c.id and x.status = 'Confirmed')
@@ -54,8 +55,8 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
       revalidatePath("/customer/consultations/" + ref);
       revalidatePath("/studio/consultations/" + ref);
     } else if (kind === "order") {
-      const r = await s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, network, payer_phone, transaction_id)
-        select ${u.id}::uuid, 'order', o.id, o.subtotal, ${p.network}, ${p.phone}, ${p.transaction}
+      const r = await s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
+        select ${u.id}::uuid, 'order', o.id, o.subtotal + o.delivery_fee, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction}
         from ella.orders o
         where o.id = ${ref}::uuid and o.user_id = ${u.id}::uuid and o.payment_status = 'Pending' and o.status <> 'Cancelled'
         returning amount_ugx`;
@@ -74,34 +75,39 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
   }
   revalidatePath("/studio/payments");
   revalidatePath("/studio", "layout");
-  await notifyAdminsOfPayment(u.id, `${u.name || "A member"} sent ${ugx(amount)} by ${p.network} for ${what}. Transaction ID ${p.transaction}.`);
+  await notifyAdminsOfPayment(u.id, `${u.name || "A member"} sent ${ugx(amount)} for ${what}. Paid by ${payerLine({network: p.network, payer_phone: p.phone, payer_name: p.name, transaction_id: p.transaction})}.`);
   return {ok: true};
 }
 
 export type OrderInput = {
   requestKey: string;
   lines: {id: string; qty: number}[];
-  contact: {name: string; phone: string; email: string; town: string; address: string};
-  delivery: string;
-  network: string;
-  payerPhone: string;
-  transactionId: string;
+  delivery: Partial<Delivery>;
+  method: "momo" | "cod";
+  pay?: {network: string; phone: string; name: string; transaction: string};
 };
 
-/** Creates a shop order together with its mobile money payment. Prices always come from the server. */
+/** Creates a shop order. Paid by mobile money now (with the payer's details) or cash on delivery.
+ * Prices always come from the server. */
 export async function placeOrder(input: OrderInput): Promise<{id?: string; error?: string}> {
   const u = await member();
-  let key: string, p: ReturnType<typeof readPayment>;
+  const method = input.method === "cod" ? "cod" : "momo";
+  let key: string, p: ReturnType<typeof readPayment> | null = null;
   try {
     key = uuid(input.requestKey);
-    const f = new FormData();
-    f.set("network", input.network);
-    f.set("payer_phone", input.payerPhone);
-    f.set("transaction_id", input.transactionId);
-    p = readPayment(f);
+    if (method === "momo") {
+      const f = new FormData();
+      f.set("network", String(input.pay?.network || ""));
+      f.set("payer_phone", String(input.pay?.phone || ""));
+      f.set("payer_name", String(input.pay?.name || ""));
+      f.set("transaction_id", String(input.pay?.transaction || ""));
+      p = readPayment(f);
+    }
   } catch (e) {
     return {error: (e as Error).message};
   }
+  const {delivery, error} = readDelivery(input.delivery);
+  if (!delivery) return {error};
   const catalog = new Map(products.map(x => [x.id, x]));
   const merged = new Map<string, number>();
   for (const l of Array.isArray(input.lines) ? input.lines : []) {
@@ -110,13 +116,6 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
     merged.set(String(l.id), Math.min(99, (merged.get(String(l.id)) || 0) + qty));
   }
   if (!merged.size || merged.size > 50) return {error: "Your bag is empty."};
-  const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
-  const contact = {
-    name: clip(input.contact?.name, 120), phone: clip(input.contact?.phone, 30), email: clip(input.contact?.email, 200),
-    town: clip(input.contact?.town, 120), address: clip(input.contact?.address, 500),
-  };
-  if (!contact.name || !PHONE.test(contact.phone) || !contact.town) return {error: "Add your name, phone number and town."};
-  const method = input.delivery === "Pickup" ? "Pickup" : "Delivery";
   const ids = [...merged.keys()];
   const qtys = ids.map(id => merged.get(id)!);
   const prices = ids.map(id => catalog.get(id)!.price);
@@ -125,12 +124,13 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
   const s = db();
   try {
     await s.transaction([
-      s`insert into ella.orders (id, user_id, subtotal, delivery, request_key) values (${id}::uuid, ${u.id}::uuid, ${subtotal}, ${JSON.stringify({...contact, method})}::jsonb, ${key}::uuid)`,
+      s`insert into ella.orders (id, user_id, subtotal, delivery, payment_method, request_key)
+        values (${id}::uuid, ${u.id}::uuid, ${subtotal}, ${JSON.stringify(delivery)}::jsonb, ${method}, ${key}::uuid)`,
       s`insert into ella.order_items (order_id, product_id, quantity, unit_price)
         select ${id}::uuid, x.product_id, x.quantity, x.unit_price
         from unnest(${ids}::text[], ${qtys}::int[], ${prices}::bigint[]) as x(product_id, quantity, unit_price)`,
-      s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, network, payer_phone, transaction_id)
-        values (${u.id}::uuid, 'order', ${id}::uuid, ${subtotal}, ${p.network}, ${p.phone}, ${p.transaction})`,
+      ...(p ? [s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
+        values (${u.id}::uuid, 'order', ${id}::uuid, ${subtotal}, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction})`] : []),
     ]);
   } catch (e) {
     const x = e as {code?: string; constraint?: string; message?: string};
@@ -147,6 +147,12 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
   revalidatePath("/studio/orders");
   revalidatePath("/studio/payments");
   revalidatePath("/studio", "layout");
-  await notifyAdminsOfPayment(u.id, `${u.name || "A member"} placed order #${orderNumber(id)} and sent ${ugx(subtotal)} by ${p.network}. Transaction ID ${p.transaction}.`);
+  const who = u.name || "A member";
+  const where = placeLine(delivery);
+  if (p) {
+    await notifyAdminsOfPayment(u.id, `${who} placed order #${orderNumber(id)} and sent ${ugx(subtotal)}. Paid by ${payerLine({network: p.network, payer_phone: p.phone, payer_name: p.name, transaction_id: p.transaction})}. Deliver to ${where}.`);
+  } else {
+    await notifyAdmins(u.id, "New order: cash on delivery", `${who} placed order #${orderNumber(id)} for ${ugx(subtotal)}, to pay cash on delivery. Deliver to ${where}.`, "/studio/orders/" + id);
+  }
   return {id};
 }

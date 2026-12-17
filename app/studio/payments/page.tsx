@@ -1,7 +1,9 @@
 import Link from "next/link";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, date} from "@/lib/programs";
-import {paymentSettings, ugx, orderNumber} from "@/lib/payments";
+import {paymentSettings, ugx, orderNumber, payerLine} from "@/lib/payments";
+import {StudioFlash} from "@/components/studio-flash";
+import {PaymentEditor} from "@/components/payment-editor";
 import {cbox, cin, primary, secondary} from "@/lib/consultations";
 import {confirmPayment, rejectPayment, savePaymentSettings} from "./actions";
 import {Wallet, Smartphone, History} from "lucide-react";
@@ -9,7 +11,7 @@ import {Wallet, Smartphone, History} from "lucide-react";
 export const dynamic = "force-dynamic";
 
 type Row = {
-  id: string; user_id: string; kind: string; ref_id: string; amount_ugx: string; network: string; payer_phone: string; transaction_id: string;
+  id: string; user_id: string; kind: string; ref_id: string; amount_ugx: string; method: string; network: string | null; payer_phone: string | null; payer_name: string; transaction_id: string | null; recorded_by: string | null;
   status: string; review_note: string; created_at: string; reviewed_at: string | null; member: string | null; member_phone: string | null;
   program: string | null; goal: string | null; reviewer: string | null;
 };
@@ -17,11 +19,12 @@ type Row = {
 function what(r: Row) {
   if (r.kind === "program") return {text: "Program: " + (r.program || "removed"), href: "/studio/programs/" + r.ref_id};
   if (r.kind === "consultation") return {text: "Consultation: " + (r.goal || "removed"), href: "/studio/consultations/" + r.ref_id};
-  return {text: "Shop order #" + orderNumber(r.ref_id), href: "/studio/orders#" + r.ref_id};
+  return {text: "Shop order #" + orderNumber(r.ref_id), href: "/studio/orders/" + r.ref_id};
 }
 
-export default async function Payments() {
+export default async function Payments({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   await requireAdmin();
+  const q = await searchParams;
   const s = db();
   const cols = s`select p.*, m.display_name as member, m.phone as member_phone, pr.title as program,
       c.goal_title as goal, rv.display_name as reviewer
@@ -29,7 +32,7 @@ export default async function Payments() {
     left join ella.profiles m on m.user_id = p.user_id
     left join ella.programs pr on p.kind = 'program' and pr.id = p.ref_id
     left join ella.goal_consultations c on p.kind = 'consultation' and c.id = p.ref_id
-    left join ella.profiles rv on rv.user_id = p.reviewed_by`;
+    left join ella.profiles rv on rv.user_id = coalesce(p.recorded_by, p.reviewed_by)`;
   const [open, done, settings] = await Promise.all([
     s`${cols} where p.status = 'Submitted' order by p.created_at limit 200`,
     s`${cols} where p.status <> 'Submitted' order by p.reviewed_at desc nulls last limit 40`,
@@ -41,8 +44,9 @@ export default async function Payments() {
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-widest text-[#9D4455]">Ella Studio</p>
         <h1 className="font-display text-4xl">Payments</h1>
-        <p className="text-sm text-[#785c58]">Members pay by mobile money and send you the transaction ID. Check each one on your phone, then confirm it here. Confirming unlocks the program, marks the consultation paid, or confirms the order.</p>
+        <p className="text-sm text-[#785c58]">Members pay by mobile money and tell you the number and name they paid from, plus the transaction ID if they have it. Check each one on your phone, then confirm it here. Confirming unlocks the program, marks the consultation paid, or confirms the order. You can correct or override any payment, and record cash you received from a client's profile or an order.</p>
       </header>
+      <StudioFlash error={q.error} saved={q.saved} />
 
       {!ready && (
         <p role="alert" className="rounded-2xl border border-[#9D4455] bg-white p-4 text-sm">
@@ -58,12 +62,13 @@ export default async function Payments() {
           return (
             <article key={r.id} className="space-y-3 border-t border-[#E8BAB9] pt-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <strong className="text-lg">{ugx(r.amount_ugx)} · {r.network}</strong>
+                <strong className="text-lg">{ugx(r.amount_ugx)} · {r.network || "Mobile money"}</strong>
                 <span className="text-xs text-[#785c58]">{date(r.created_at)}</span>
               </div>
               <dl className="grid gap-1 text-sm sm:grid-cols-2">
-                <div><dt className="inline text-[#785c58]">Transaction ID: </dt><dd className="inline font-mono font-semibold">{r.transaction_id}</dd></div>
-                <div><dt className="inline text-[#785c58]">Paid from: </dt><dd className="inline font-mono">{r.payer_phone}</dd></div>
+                <div><dt className="inline text-[#785c58]">Paid from: </dt><dd className="inline font-mono">{r.payer_phone || "not given"}</dd></div>
+                <div><dt className="inline text-[#785c58]">Registered name: </dt><dd className="inline font-semibold">{r.payer_name || "not given"}</dd></div>
+                <div><dt className="inline text-[#785c58]">Transaction ID: </dt><dd className="inline font-mono font-semibold">{r.transaction_id || "not given"}</dd></div>
                 <div><dt className="inline text-[#785c58]">Member: </dt><dd className="inline"><Link className="underline" href={"/studio/clients/" + r.user_id}>{r.member || "Ella member"}</Link>{r.member_phone ? " · " + r.member_phone : ""}</dd></div>
                 <div><dt className="inline text-[#785c58]">For: </dt><dd className="inline"><Link className="underline" href={w.href}>{w.text}</Link></dd></div>
               </dl>
@@ -77,6 +82,7 @@ export default async function Payments() {
                   <input name="note" maxLength={300} className={cin + " min-w-0 flex-1"} placeholder="Reason, e.g. amount was short (optional)" />
                   <button className={secondary + " shrink-0"}>Not received</button>
                 </form>
+                <PaymentEditor p={r} back="/studio/payments" />
               </div>
             </article>
           );
@@ -104,9 +110,12 @@ export default async function Payments() {
         {(done as Row[]).map(r => {
           const w = what(r);
           return (
-            <div key={r.id} className="flex flex-wrap justify-between gap-2 border-t border-[#E8BAB9] pt-2 text-sm">
-              <span><strong>{r.status}</strong> · {ugx(r.amount_ugx)} {r.network} · <span className="font-mono">{r.transaction_id}</span> · {r.member || "Ella member"} · <Link className="underline" href={w.href}>{w.text}</Link>{r.status === "Rejected" && r.review_note ? " · " + r.review_note : ""}</span>
-              <span className="text-xs text-[#785c58]">{r.reviewed_at ? date(r.reviewed_at) : ""}{r.reviewer ? " · " + r.reviewer : ""}</span>
+            <div key={r.id} id={r.id} className="scroll-mt-20 space-y-2 border-t border-[#E8BAB9] pt-2 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span><strong>{r.status}</strong> · {ugx(r.amount_ugx)} · {payerLine(r)} · <Link className="underline" href={"/studio/clients/" + r.user_id}>{r.member || "Ella member"}</Link> · <Link className="underline" href={w.href}>{w.text}</Link>{r.review_note ? " · " + r.review_note : ""}</span>
+                <span className="text-xs text-[#785c58]">{r.reviewed_at ? date(r.reviewed_at) : ""}{r.reviewer ? (r.recorded_by ? " · recorded by " : " · ") + r.reviewer : ""}</span>
+              </div>
+              <PaymentEditor p={r} back="/studio/payments" />
             </div>
           );
         })}

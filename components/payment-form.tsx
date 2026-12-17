@@ -18,17 +18,20 @@ export function PayInstructions({amount, networks, instructions}: {amount: strin
         ))}
       </ul>
       {instructions ? <p className="whitespace-pre-wrap">{instructions}</p> : null}
-      <p className="text-xs text-[#785c58]">Then enter the transaction ID from the confirmation SMS. Ella checks it and confirms, usually within a day.</p>
+      <p className="text-xs text-[#785c58]">Then tell us who paid: the number you paid from and the name registered on it. Add the transaction ID from the SMS if you have it. Ella checks and confirms, usually within a day.</p>
     </div>
   );
 }
 
-/** The network / phone / transaction ID inputs. */
-export function PayFields({networks, defaultPhone, value, onChange}: {
+export type PayValue = {network: string; phone: string; name: string; transaction: string};
+
+/** Who paid: network, number, registered name, and the transaction ID if they have it. */
+export function PayFields({networks, defaultPhone, defaultName, value, onChange}: {
   networks: PayNetwork[];
   defaultPhone?: string;
-  value?: {network: string; phone: string; transaction: string};
-  onChange?: (v: {network: string; phone: string; transaction: string}) => void;
+  defaultName?: string;
+  value?: PayValue;
+  onChange?: (v: PayValue) => void;
 }) {
   const controlled = !!value && !!onChange;
   const [network, setNetwork] = useState(networks[0]?.network || "MTN");
@@ -47,28 +50,36 @@ export function PayFields({networks, defaultPhone, value, onChange}: {
           ))}
         </div>
       </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm">
+          <span>Mobile money number you paid from</span>
+          <input name="payer_phone" type="tel" required className={field} autoComplete="tel" placeholder="0772 123456"
+            {...(controlled ? {value: value!.phone, onChange: e => onChange!({...value!, phone: e.target.value})} : {defaultValue: defaultPhone})} />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span>Name registered on that number</span>
+          <input name="payer_name" required minLength={2} maxLength={100} className={field} autoComplete="name" placeholder="As shown when sending money"
+            {...(controlled ? {value: value!.name, onChange: e => onChange!({...value!, name: e.target.value})} : {defaultValue: defaultName})} />
+        </label>
+      </div>
       <label className="block space-y-1 text-sm">
-        <span>Phone number you paid from</span>
-        <input name="payer_phone" type="tel" required className={field} autoComplete="tel"
-          {...(controlled ? {value: value!.phone, onChange: e => onChange!({...value!, phone: e.target.value})} : {defaultValue: defaultPhone})} />
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span>Transaction ID</span>
-        <input name="transaction_id" required className={field + " font-mono"} autoComplete="off" spellCheck={false} maxLength={40} placeholder="e.g. 12345678901"
+        <span>Transaction ID <span className="text-[#785c58]">(optional, but it helps Ella find your payment faster)</span></span>
+        <input name="transaction_id" className={field + " font-mono"} autoComplete="off" spellCheck={false} maxLength={40} placeholder="e.g. 12345678901"
           {...(controlled ? {value: value!.transaction, onChange: e => onChange!({...value!, transaction: e.target.value})} : {})} />
       </label>
     </div>
   );
 }
 
-/** Instructions plus a form that submits the transaction ID for a program, consultation or order. */
-export function PaymentForm({kind, refId, amount, networks, instructions, defaultPhone, label = "Submit payment"}: {
+/** Instructions plus a form that tells Ella who paid for a program, consultation or order. */
+export function PaymentForm({kind, refId, amount, networks, instructions, defaultPhone, defaultName, label = "Submit payment"}: {
   kind: "program" | "consultation" | "order";
   refId: string;
   amount: string;
   networks: PayNetwork[];
   instructions?: string;
   defaultPhone?: string;
+  defaultName?: string;
   label?: string;
 }) {
   const [state, action, pending] = useActionState<PayState, FormData>(submitPayment, {});
@@ -79,7 +90,7 @@ export function PaymentForm({kind, refId, amount, networks, instructions, defaul
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="ref" value={refId} />
       <PayInstructions amount={amount} networks={networks} instructions={instructions} />
-      <PayFields networks={networks} defaultPhone={defaultPhone} />
+      <PayFields networks={networks} defaultPhone={defaultPhone} defaultName={defaultName} />
       {state.error ? <p role="alert" className="text-sm font-semibold text-[#9D4455]">{state.error}</p> : null}
       <button className={button} disabled={pending}>{pending ? "Sending…" : label}</button>
     </form>
