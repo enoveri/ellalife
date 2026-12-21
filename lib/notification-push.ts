@@ -18,15 +18,15 @@ function configure() {
 const safePath = (p: string | null) => (p && p.startsWith("/") && !p.startsWith("//") ? p : "/notifications");
 
 // Sends each notification to every device its member has turned push on for.
-export async function sendNotificationPush(ids: string[]) {
-  if (!ids.length || !configure()) return;
+export async function sendNotificationPush(ids: string[],direct?:{user:string,title:string,body:string,action_path:string}) {
+  if (!ids.length && !direct) return 0;if(!configure()){if(direct)throw Error("Push not configured");return 0}
   const s = neon(process.env.DATABASE_URL!);
-  const subs = (await s`select ps.id, ps.endpoint, ps.p256dh, ps.auth, n.title, n.body, n.action_path
+  const subs = (direct ? await s`select id,endpoint,p256dh,auth,${direct.title}::text title,${direct.body}::text body,${direct.action_path}::text action_path from ella.push_subscriptions where user_id=${direct.user}::uuid` : await s`select ps.id, ps.endpoint, ps.p256dh, ps.auth, n.title, n.body, n.action_path
     from ella.community_notifications n
     join ella.push_subscriptions ps on ps.user_id = n.user_id
     where n.id = any(${ids}::uuid[])
     limit 500`) as Sub[];
-  if (!subs.length) return;
+  if (!subs.length) return 0;
   const gone: string[] = [], ok: string[] = [];
   await Promise.allSettled(subs.map(async sub => {
     const payload = JSON.stringify({title: sub.title.slice(0, 120), body: sub.body.slice(0, 240), url: safePath(sub.action_path)});
@@ -40,4 +40,5 @@ export async function sendNotificationPush(ids: string[]) {
   }));
   if (gone.length) await s`delete from ella.push_subscriptions where id = any(${gone}::uuid[])`;
   if (ok.length) await s`update ella.push_subscriptions set last_used_at = now() where id = any(${ok}::uuid[])`;
+if(direct&&!ok.length&&gone.length<subs.length)throw Error("Push rejected");return ok.length;
 }

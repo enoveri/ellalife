@@ -1,3 +1,4 @@
+import {courseAlerts} from "@/lib/course-alerts";
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/lib/programs";
 import {deliverNotifications} from "@/lib/notification-deliver";
@@ -88,5 +89,7 @@ export async function GET(req: NextRequest) {
 
   const ids = [...sessions, ...appointments, ...digest].map(r => String(r.id));
   await deliverNotifications(ids, "Ella reminder");
-  return NextResponse.json({sessions: sessions.length, appointments: appointments.length, digest: digest.length});
+  const courses=await courseAlerts();
+  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
 }
+
