@@ -28,7 +28,7 @@ export async function courseAlerts(id: string | null = null) {
       await s`select f.user_id uid,f.display_name as name,ella.is_admin(f.user_id) as admin,e.enrolled_at joined,
  coalesce(pref.inbox,true) inbox,coalesce(pref.push,true) push,coalesce(pref.mail,true) and f.community_email_notifications and u."emailVerified" as email,pref.subscribed,
  a.done,a.completed,b.saved,b.today as "savedToday"
- from ella.profiles f join neon_auth."user" u on u.id=f.user_id
+ from ella.profiles f join ella.course_recipients u on u.id=f.user_id
  left join ella.course_preferences pref on pref.program_id=${p.id} and pref.user_id=f.user_id
  left join ella.program_enrollments e on e.program_id=${p.id} and e.user_id=f.user_id
  left join lateral (select array_agg(g.lesson_id) done,max(g.completed_at) completed from ella.program_progress g join ella.program_lessons l on l.id=g.lesson_id where l.program_id=${p.id} and l.archived_at is null and g.user_id=e.user_id) a on true
@@ -77,10 +77,14 @@ export async function drain(id: string | null) {
  (select id from ella.program_resources where program_id=m.program_id and file_name='Dream-Again.pdf' and archived_at is null limit 1) workbook,p.published,u.email,u."emailVerified" verified,u.banned,f.community_email_notifications allowed,
  pref.subscribed,pref.mail,pref.push,e.enrolled_at,
  ella.is_admin(m.user_id) as admin
- from moved m join ella.programs p on p.id=m.program_id join neon_auth."user" u on u.id=m.user_id
+ from moved m join ella.programs p on p.id=m.program_id join ella.course_recipients u on u.id=m.user_id
  left join ella.profiles f on f.user_id=m.user_id
  left join ella.course_preferences pref on pref.program_id=m.program_id and pref.user_id=m.user_id
  left join ella.program_enrollments e on e.program_id=m.program_id and e.user_id=m.user_id`;
+  // Claim commits before the restricted view can return an email address.
+  const mailUsers=jobs.filter(j=>j.channel==="email").map(j=>j.user_id)
+  const addresses=mailUsers.length?await s`select id,email from ella.course_recipients where id=any(${mailUsers}::uuid[])`:[]
+  for(const job of jobs)job.email=addresses.find(a=>a.id===job.user_id)?.email
   const start = Date.now();
   for (const j of jobs) {
     let state = "Skipped",
@@ -116,7 +120,7 @@ export async function drain(id: string | null) {
           detail = accepted + " device(s)";
         } else detail = "No registered device";
       } else if (
-        j.channel === "email" &&
+        j.channel === "email" && j.email &&
         j.allowed &&
         j.mail !== false &&
         j.verified
@@ -167,3 +171,5 @@ export async function drain(id: string | null) {
   }
   return jobs.length;
 }
+
+
