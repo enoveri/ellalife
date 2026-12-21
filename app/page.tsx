@@ -17,7 +17,7 @@ const faqs=[
   {Icon:Smartphone,q:"Do I need to download an app?",a:"No. Ella works in your browser. You can also add it to your home screen to open it like an app and get reminders."},
 ];
 
-async function featuredPrograms(){try{return await db()`select id,title,description,duration_days,price_ugx from ella.programs where published order by created_at desc limit 3`}catch{return []}}
+async function featuredPrograms(){try{return await db()`select id,title,description,duration_days,self_paced,price_ugx from ella.programs where published order by created_at desc limit 3`}catch{return []}}
 
 export default async function Home(){
   const [{coach,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
@@ -46,7 +46,7 @@ export default async function Home(){
 
   {programs.length>0&&<section className="space-y-3">
     <div className="ui-section-head"><div><p className="ui-eyebrow">Guided programs</p><h2 className="mt-1 font-display text-[28px]">Start your next chapter</h2></div><Link href="/programs" className="ui-link">All <ChevronRight size={16}/></Link></div>
-    <div className="grid gap-3 md:grid-cols-3">{programs.map((p,i)=><Link key={p.id} href={"/programs/"+p.id} className="program-card pressable"><div className="program-card-band" data-tone={i%3}><span className="ui-badge !bg-white/20 !text-white">{p.duration_days} days</span><strong className="program-card-price">{Number(p.price_ugx)?"UGX "+Number(p.price_ugx).toLocaleString("en-US"):"Free"}</strong></div><div className="space-y-1.5 p-4"><h3 className="font-display text-[21px] leading-snug">{p.title}</h3><p className="line-clamp-2 text-[14px] text-[#785c58]">{p.description}</p></div></Link>)}</div>
+    <div className="grid gap-3 md:grid-cols-3">{programs.map((p,i)=><Link key={p.id} href={"/programs/"+p.id} className="program-card pressable"><div className="program-card-band" data-tone={i%3}><span className="ui-badge !bg-white/20 !text-white">{p.self_paced?"Self-paced":p.duration_days+" days"}</span><strong className="program-card-price">{Number(p.price_ugx)?"UGX "+Number(p.price_ugx).toLocaleString("en-US"):"Free"}</strong></div><div className="space-y-1.5 p-4"><h3 className="font-display text-[21px] leading-snug">{p.title}</h3><p className="line-clamp-2 text-[14px] text-[#785c58]">{p.description}</p></div></Link>)}</div>
   </section>}
 
   {stories.length>0&&<section className="space-y-3">
