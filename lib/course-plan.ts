@@ -159,7 +159,7 @@ export function plan(p: any, person: any, now: number) {
   if (finished) {
     const age = today - dateKey(time(person.completed));
     if (age === 0 && now - time(person.completed) < ms) emit("complete");
-    if (age === 1) emit("next", "next", "/programs");
+    if (age === 1) emit("next", "next", p.recommendation ? "/programs/"+p.recommendation : "/programs");
     return out;
   }
   if (

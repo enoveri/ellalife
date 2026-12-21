@@ -18,6 +18,7 @@ export async function courseAlerts(id: string | null = null) {
   const s = db(),
     now = Date.now();
   const programs = await s`select p.*,
+ (select id from ella.programs alt where alt.published and alt.id<>p.id order by alt.created_at desc limit 1) recommendation,
  (select id from ella.program_resources where program_id=p.id and archived_at is null and file_name='Dream-Life-Blueprint.pdf' limit 1) blueprint,
  coalesce((select jsonb_agg(jsonb_build_object('id',id,'day',day,'title',title,'blocks',blocks) order by day,position,id) from ella.program_lessons where program_id=p.id and archived_at is null),'[]') lessons
  from ella.programs p where published and (${id}::uuid is null or p.id=${id}::uuid)`;
