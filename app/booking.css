@@ -1,0 +1,201 @@
+.price-row,
+.schedule-layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.price-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  padding: 20px;
+  gap: 14px;
+}
+.price-row > a,
+.price-row > div {
+  grid-column: 1/-1;
+}
+.price-row label,
+.studio-schedule label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.price-row input:disabled {
+  opacity: 0.55;
+}
+.price-row span,
+.studio-schedule article {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.month-picker {
+  padding: 16px;
+  background: #fffcf8;
+  border: 1px solid #ead6cc;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px -22px #6a413957;
+  color: #4c3330;
+}
+.month-bar,
+.slot-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.month-bar button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f8eae3;
+  flex: none;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+  margin: 12px 0;
+}
+.month-grid button {
+  position: relative;
+  min-height: 40px;
+  border-radius: 12px;
+  padding-bottom: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.month-grid button[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px #b96a4e;
+}
+.month-grid button span {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  left: 0;
+  right: 0;
+}
+.month-grid i {
+  width: 5px;
+  height: 5px;
+  background: #a34554;
+  border-radius: 50%;
+}
+.month-grid i[data-kind="Open"] {
+  background: #617b37;
+}
+.month-picker > small {
+  color: #566637;
+}
+.month-picker button:disabled {
+  opacity: 0.32;
+}
+.month-grid button:has(i[data-kind="Open"]) {
+  background: #e9efdf;
+}
+.month-grid button:hover:not(:disabled),
+.slot-options button:hover {
+  box-shadow: inset 0 0 0 1px #b96a4e;
+}
+.month-picker .month-grid button[aria-pressed="true"],
+.slot-options button[aria-pressed="true"] {
+  background: #87394a;
+  color: white;
+}
+.month-grid button[aria-pressed="true"] i {
+  background: white;
+}
+.book-stella {
+  position: fixed;
+  right: 14px;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  border-radius: 99px;
+  background: #863848;
+  color: white;
+  border: 2px solid #fff7ed;
+  box-shadow: 0 6px 24px #52253333;
+  font-size: 14px;
+  font-weight: 650;
+}
+.book-stella:hover {
+  background: #632634;
+}
+.stella-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: clamp(16px, 3vw, 28px);
+  width: min(820px, 95vw);
+  max-height: 87dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: 26px;
+  background: #fffaf5;
+  color: #452c29;
+  box-shadow: 0 24px 75px #4215294d;
+}
+.stella-modal::backdrop {
+  background: #301d1e77;
+  backdrop-filter: blur(4px);
+}
+body:has(.stella-modal[open]) {
+  overflow: hidden;
+}
+.stella-modal .month-bar {
+  margin-bottom: 16px;
+}
+.stella-modal p[role="status"]:not(:empty) {
+  margin-bottom: 12px;
+  color: #973449;
+}
+.stella-modal .month-picker {
+  padding: 10px;
+}
+.slot-options {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.slot-options button {
+  padding: 10px 14px;
+  border-radius: 15px;
+  background: #f6e8df;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.studio-schedule form {
+  position: relative;
+}
+@media (min-width: 768px) {
+  .schedule-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .book-stella {
+    bottom: 30px;
+    right: 30px;
+  }
+  .studio-schedule .month-grid button {
+    min-height: 50px;
+  }
+}
+@media (min-width: 950px) {
+  .price-row {
+    grid-template-columns: minmax(220px, 1fr) 110px 160px 130px;
+    align-items: center;
+  }
+  .price-row > a,
+  .price-row > div {
+    grid-column: auto;
+  }
+}

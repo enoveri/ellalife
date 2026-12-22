@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect,useRef} from "react";
-import {LayoutDashboard,Users,BookOpen,MessagesSquare,Wallet,ShoppingBag,Globe,ShieldCheck,MessageCircle,Bell,ArrowUpRight,UserRound} from "lucide-react";
+import {Tags,CalendarDays,LayoutDashboard,Users,BookOpen,MessagesSquare,Wallet,ShoppingBag,Globe,ShieldCheck,MessageCircle,Bell,ArrowUpRight,UserRound} from "lucide-react";
 
 type Counts={unread:number;requests:number;payments:number;stories:number};
 
@@ -13,6 +13,8 @@ export function StudioNav({counts}:{counts:Counts}){
     {href:"/studio",label:"Overview",exact:true},
     {href:"/studio/clients",label:"Clients"},
     {href:"/studio/programs",label:"Programs"},
+    {href:"/studio/pricing",label:"Pricing"},
+    {href:"/studio/calendar",label:"Calendar"},
     {href:"/studio/consultations",label:"Consultations",n:counts.requests},
     {href:"/studio/payments",label:"Payments",n:counts.payments},
     {href:"/studio/orders",label:"Orders"},
@@ -34,8 +36,9 @@ export function StudioNav({counts}:{counts:Counts}){
       </div>
     </div>
     <div ref={row} className="studio-tabs" role="navigation" aria-label="Studio sections">
-      {items.map((i,index)=>{const Icon=[LayoutDashboard,Users,BookOpen,MessagesSquare,Wallet,ShoppingBag,Globe,Bell,ShieldCheck,MessageCircle][index];return <Link key={i.href} href={i.href} aria-current={on(i)?"page":undefined} className="studio-tab"><Icon size={17}/>{i.label}{i.n?<span className="studio-tab-n">{i.n}</span>:null}</Link>})}
+      {items.map((i,index)=>{const Icon=[LayoutDashboard,Users,BookOpen,Tags,CalendarDays,MessagesSquare,Wallet,ShoppingBag,Globe,Bell,ShieldCheck,MessageCircle][index];return <Link key={i.href} href={i.href} aria-current={on(i)?"page":undefined} className="studio-tab"><Icon size={17}/>{i.label}{i.n?<span className="studio-tab-n">{i.n}</span>:null}</Link>})}
     </div>
   </header>;
 }
+
 
