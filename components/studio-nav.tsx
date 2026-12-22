@@ -26,11 +26,11 @@ export function StudioNav({counts}:{counts:Counts}){
   useEffect(()=>{row.current?.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({inline:"center",block:"nearest"})},[path]);
   return <header className="studio-bar">
     <div className="studio-bar-top">
-      <Link href="/studio" className="flex items-baseline gap-2"><span className="font-display text-[22px] leading-none">Ella</span><span className="ui-eyebrow">Studio</span></Link>
+      <Link href="/studio" className="studio-brand" aria-label="Ella Studio"><img src="/brand/ella-logo.svg" width={96} height={50} alt="Ella"/><span className="ui-eyebrow">Studio</span></Link>
       <div className="flex items-center gap-1">
         <Link href="/studio/notifications" className="native-icon" aria-label={counts.unread?`Notifications, ${counts.unread} unread`:"Notifications"}><Bell size={20} strokeWidth={1.9}/>{counts.unread>0&&<span className="native-dot" aria-hidden/>}</Link>
         <Link href="/studio/profile" className="native-icon" aria-label="My profile"><UserRound size={20} strokeWidth={1.9}/></Link>
-        <Link href="/" className="ui-chip !min-h-9 !px-3 !text-xs">View Ella <ArrowUpRight size={14}/></Link>
+        <Link href="/" aria-label="View Ella" className="ui-chip !min-h-9 !px-3 !text-xs"><span>View Ella</span> <ArrowUpRight size={14}/></Link>
       </div>
     </div>
     <div ref={row} className="studio-tabs" role="navigation" aria-label="Studio sections">

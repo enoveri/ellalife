@@ -1,3 +1,19 @@
+.studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.studio-brand img {
+  display: block;
+  width: 74px;
+  height: auto;
+}
+@media (max-width: 399px) {
+  .studio-bar-top .ui-chip > span { display: none; }
+  .studio-brand img { width: 62px; }
+  .studio-brand { gap: 6px; }
+}
 .pc-brand,
 .hero-sparks {
   display: none;
@@ -566,8 +582,8 @@
     margin-bottom: 22px;
     padding: 0;
   }
-  .studio-bar-top .font-display {
-    font-size: 35px;
+  .studio-brand img {
+    width: 96px;
   }
   .studio-tabs {
     padding: 0;
