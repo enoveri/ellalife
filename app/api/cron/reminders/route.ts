@@ -1,3 +1,4 @@
+import {syncGoogle} from "@/lib/google-calendar";
 import {courseAlerts} from "@/lib/course-alerts";
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/lib/programs";
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
   if (!secret) return NextResponse.json({error: "Not configured"}, {status: 503});
   if (req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({error: "Unauthorized"}, {status: 401});
 
+  await syncGoogle().catch(()=>false);
   const s = db();
 
   // 1. Program sessions starting soon -> every enrolled member.
@@ -92,4 +94,5 @@ export async function GET(req: NextRequest) {
   const courses=await courseAlerts();
   await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
 }
+
 

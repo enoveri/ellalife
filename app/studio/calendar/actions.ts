@@ -1,4 +1,5 @@
 "use server";
+import { syncGoogle } from "@/lib/google-calendar";
 import { db, uuid, field } from "@/lib/programs";
 import { requireAdmin } from "@/lib/auth/admin";
 import { safeLink, safeDay } from "@/lib/consultations";
@@ -43,6 +44,12 @@ export async function changeSlots(f: FormData) {
   )
     return "Choose a future time and finish by midnight.";
   try {
+    if (!(await syncGoogle()))
+      return "Calendar sync failed. Refresh Google Calendar first.";
+    const [check] =
+      await sql`select ella.google_clear(${start.toISOString()}::timestamptz,${end.toISOString()}::timestamptz) as ok`;
+    if (!check.ok)
+      return "Google Calendar blocks this time. Choose another time within 365 days or allow bookings on that occurrence.";
     if (f.has("edit")) {
       if (count !== 1) return "Edit one time at a time.";
       // Rotate the slot key so an older booking form cannot reserve the changed time.

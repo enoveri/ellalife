@@ -9,6 +9,8 @@ export type Slot = {
   kind?: string;
   href?: string;
   meeting?: string;
+  ignored?: boolean;
+  canEdit?: boolean;
 };
 export function dayOf(start: string) {
   return new Date(Date.parse(start) + 10800000).toISOString().slice(0, 10);
@@ -45,6 +47,7 @@ export function SlotCalendar({
     new Date(Date.UTC(y, m + by, 1)).toISOString().slice(0, 7);
   const counts = new Map<string, Set<string>>();
   for (const s of slots) {
+    if (s.ignored) continue;
     const first = dayOf(s.start),
       last = dayOf(new Date(Date.parse(s.end) - 1).toISOString());
     const lower = month + "-01",

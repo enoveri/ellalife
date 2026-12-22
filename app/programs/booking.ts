@@ -1,26 +1,35 @@
 "use server";
+import { syncGoogle } from "@/lib/google-calendar";
 import { db, uuid, roomAccess, field } from "@/lib/programs";
-import {localEstimate} from "@/components/course-card";
-import { consultationPrice,customer, sendConsultationEmails } from "@/lib/consultations";
+import { localEstimate } from "@/components/course-card";
+import {
+  consultationPrice,
+  customer,
+  sendConsultationEmails,
+} from "@/lib/consultations";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 
 export async function availability(program: string) {
   const user = await customer();
   if (!(await roomAccess(user.id, uuid(program)))) throw Error("Enrol first");
+  if (!(await syncGoogle())) throw Error("Schedule unavailable");
   const rows =
     await db()`select s.id,s.starts_at,s.ends_at,s.venue from ella.coaching_slots s
- where s.starts_at>now()
+ where s.starts_at>now() and ella.google_clear(s.starts_at,s.ends_at)
  and not exists(select 1 from ella.consultation_appointments a where a.status in ('Proposed','Confirmed','Reschedule requested') and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  order by s.starts_at`;
-  const rate=await consultationPrice();
-  return {rate:{...rate,estimate:await localEstimate(rate.amount)},rows:rows.map((s) => ({
-    id: String(s.id),
-    start: new Date(s.starts_at).toISOString(),
-    end: new Date(s.ends_at).toISOString(),
-    venue: String(s.venue),
-  }))};
+  const rate = await consultationPrice();
+  return {
+    rate: { ...rate, estimate: await localEstimate(rate.amount) },
+    rows: rows.map((s) => ({
+      id: String(s.id),
+      start: new Date(s.starts_at).toISOString(),
+      end: new Date(s.ends_at).toISOString(),
+      venue: String(s.venue),
+    })),
+  };
 }
 
 export async function book(f: FormData) {
@@ -34,11 +43,13 @@ export async function book(f: FormData) {
     error: "That time is no longer available. Please choose another.",
   };
   try {
+    if (!(await syncGoogle(true)))
+      return { error: "Calendar unavailable. Please try again shortly." };
     // Claim the interval and create the plan, appointment and inbox notices in one database statement.
     const [saved] = await db()`with claimed as (
  delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e,ella.consultation_pricing rate
- where rate.id and rate.version::text=${field(f,"quote",40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
- and s.id=${slot}::uuid and s.starts_at>now()
+ where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
+ and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  returning s.*,nullif(rate.amount,0) as charge,p.title as program_title
  ), goal as (
@@ -55,10 +66,14 @@ export async function book(f: FormData) {
  select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
  ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`;
-    if(!saved){
-  if((await consultationPrice()).version!==f.get("quote"))return {error:"The fee changed. Please review the updated price and choose your time again."}
-  return conflict
-}
+    if (!saved) {
+      if ((await consultationPrice()).version !== f.get("quote"))
+        return {
+          error:
+            "The fee changed. Please review the updated price and choose your time again.",
+        };
+      return conflict;
+    }
     after(async () => {
       await sendConsultationEmails(
         saved.notices.map((id: string) => ({ id })),

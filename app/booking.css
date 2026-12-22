@@ -358,3 +358,7 @@ dialog.slot-editor {
     grid-template-columns: 1fr;
   }
 }
+.day-events .google-event,.time-board .google-block{background:#e6edf9;color:#324e7b;border-color:#859fc5}
+.day-events .google-event{flex-wrap:wrap;scroll-margin:120px}
+.day-events .google-event[data-ignored=true]{background:#f4f1ec;color:#6c6256;border-color:#b7a590}
+.google-event .ui-link{font-size:13px}

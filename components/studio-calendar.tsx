@@ -12,6 +12,7 @@ import {
   Trash2,
   LockKeyhole,
 } from "lucide-react";
+import { EventOverride } from "./google-connection";
 import { changeSlots } from "@/app/studio/calendar/actions";
 import { SlotCalendar, dayOf, times, type Slot } from "./slot-calendar";
 
@@ -74,7 +75,7 @@ export function StudioCalendar({
   const intersects = (s: Slot, a: number, b: number) =>
     Date.parse(s.start) < b && Date.parse(s.end) > a;
   const active = slots.filter((s) => s.href || Date.parse(s.start) > now);
-  const reserved = active.filter((s) => s.href);
+  const reserved = active.filter((s) => s.href && !s.ignored);
   const entries = active.map((s) =>
     !s.href &&
     reserved.some((a) => intersects(a, Date.parse(s.start), Date.parse(s.end)))
@@ -173,6 +174,44 @@ export function StudioCalendar({
         {items.length > 0 && (
           <div className="day-events">
             {items.map((s) => {
+              if (s.kind === "Google") {
+                const from =
+                  dayOf(s.start) < day ? "00:00" : times(s).slice(0, 5);
+                const to = dayOf(s.end) > day ? "24:00" : times(s).slice(-5);
+                return (
+                  <div
+                    key={s.id}
+                    id={"g-" + s.id}
+                    className="google-event"
+                    data-ignored={!!s.ignored}
+                  >
+                    <span>
+                      <strong>
+                        {from} – {to} · Google
+                      </strong>
+                      <small>
+                        {s.ignored ? "Ignored in Ella" : "Busy"}
+                        {!s.ignored &&
+                        items.some(
+                          (a) =>
+                            a.href &&
+                            a.kind !== "Google" &&
+                            intersects(
+                              a,
+                              Date.parse(s.start),
+                              Date.parse(s.end),
+                            ),
+                        )
+                          ? " · Overlaps an Ella reservation"
+                          : ""}
+                      </small>
+                    </span>
+                    {s.canEdit && (
+                      <EventOverride event={s.id} ignored={!!s.ignored} />
+                    )}
+                  </div>
+                );
+              }
               const title =
                 s.kind === "Confirmed"
                   ? "Booked"
@@ -228,26 +267,35 @@ export function StudioCalendar({
               {starts.map((minute) => {
                 const start = midnight + minute * 60000,
                   time = clock(minute);
-                const here = items.filter((s) =>
-                  intersects(s, start, start + 1),
+                const here = items.filter(
+                  (s) => !s.ignored && intersects(s, start, start + 1),
                 );
-                const event = here.find((s) => s.href) || here[0];
+                const event =
+                  here.find((s) => s.href && s.kind !== "Google") ||
+                  here.find((s) => s.href) ||
+                  here[0];
                 if (event?.href)
                   return (
                     <Link
                       key={time}
                       href={event.href}
-                      className="time-busy"
+                      className={
+                        event.kind === "Google"
+                          ? "time-busy google-block"
+                          : "time-busy"
+                      }
                       title={event.venue}
                     >
                       {time}
                       <small>
                         <LockKeyhole size={10} />
-                        {event.kind === "Confirmed"
-                          ? "Booked"
-                          : event.kind === "Programme"
-                            ? "Session"
-                            : "Reserved"}
+                        {event.kind === "Google"
+                          ? "Google"
+                          : event.kind === "Confirmed"
+                            ? "Booked"
+                            : event.kind === "Programme"
+                              ? "Session"
+                              : "Reserved"}
                       </small>
                     </Link>
                   );
