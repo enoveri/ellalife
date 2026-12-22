@@ -64,12 +64,12 @@ export function NativeShell({children}:{children:React.ReactNode}){
         {path==="/"
           ?<Link href="/" aria-label="Ella home" className="native-logo-link"><img src="/brand/ella-logo.svg" alt="Ella Life" className="native-logo"/></Link>
           :<h1 className="native-title">{title}</h1>}
-        <div className="native-actions">
+        <Link className="pc-brand" href="/"><img src="/brand/ella-logo.svg" alt="Ella Life"/></Link><div className="native-actions">
           <Link className="native-icon" href="/notifications" aria-label={unread?`Notifications, ${unread} unread`:"Notifications"}><Bell size={21} strokeWidth={1.9}/>{unread>0&&<span className="native-dot" aria-hidden/>}</Link>
           <BagLink/>
         </div>
       </div>
-      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}>Blog</Link></nav>
+      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link></nav>
     </header>
     <div className="native-ptr" aria-hidden><span/></div>
     <main id="ella-main" className="native-content" key={path}>{children}</main>
@@ -101,3 +101,4 @@ function usePullToRefresh(enabled:boolean,refresh:()=>void){
     return()=>{window.removeEventListener("touchstart",start);window.removeEventListener("touchmove",move);window.removeEventListener("touchend",end);window.removeEventListener("touchcancel",end);delete root.dataset.ptr;set(0);};
   },[enabled]);
 }
+

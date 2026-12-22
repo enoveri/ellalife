@@ -62,8 +62,8 @@ export async function duplicate(f: FormData) {
   await requireAdmin();
   const id = uuid(f.get("program"));
   const [draft] = await db()`with draft as (
- insert into ella.programs(title,description,duration_days,self_paced,price_ugx,published)
- select left('Copy of '||title,150),description,duration_days,self_paced,price_ugx,false from ella.programs where id=${id}::uuid returning id),
+ insert into ella.programs(title,description,duration_days,self_paced,price_ugx,category,art_id,published)
+ select left('Copy of '||title,150),description,duration_days,self_paced,price_ugx,category,art_id,false from ella.programs where id=${id}::uuid returning id),
  modules as materialized (select *,gen_random_uuid() as fresh from ella.program_modules where program_id=${id}::uuid),
  new_modules as (insert into ella.program_modules(id,program_id,title,position) select m.fresh,d.id,m.title,m.position from modules m cross join draft d returning id),
  lessons as materialized (select *,gen_random_uuid() as fresh from ella.program_lessons where program_id=${id}::uuid and archived_at is null),
@@ -76,3 +76,4 @@ export async function duplicate(f: FormData) {
   if (!draft) throw Error("Program unavailable");
   redirect("/studio/programs/" + draft.id);
 }
+

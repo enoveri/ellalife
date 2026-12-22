@@ -1,4 +1,4 @@
-import type {Metadata,Viewport} from "next";import "./globals.css";import "./native.css";import "./chats.css";import "./dashboard.css";import {AppFrame} from "@/components/app-frame";import {Pwa} from "@/components/pwa";import {PublicOneTap} from "@/components/public-one-tap";import localFont from "next/font/local";
+import type {Metadata,Viewport} from "next";import "./globals.css";import "./native.css";import "./chats.css";import "./dashboard.css";import "./desktop.css";import {AppFrame} from "@/components/app-frame";import {Pwa} from "@/components/pwa";import {PublicOneTap} from "@/components/public-one-tap";import localFont from "next/font/local";
 const inter=localFont({src:"./fonts/inter.woff2",variable:"--font-inter",weight:"100 900",display:"swap"});
 const fraunces=localFont({src:"./fonts/fraunces.woff2",variable:"--font-fraunces",weight:"100 900",display:"swap"});
 const frauncesItalic=localFont({src:"./fonts/fraunces-italic.woff2",variable:"--font-fraunces-italic",weight:"100 900",style:"italic",display:"swap",preload:false});
