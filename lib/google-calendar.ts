@@ -1,4 +1,5 @@
 import "server-only";
+import { exchange, refreshCalendar } from "./google-oauth";
 import { db } from "@/lib/programs";
 import { busyPeriods } from "./google-busy";
 import { get } from "node:https";
@@ -78,11 +79,27 @@ export async function syncGoogle(force = false) {
     await sql`select source,synced_at,failed from ella.google_schedule where id and (${force} or synced_at<now()-interval '3 minutes' or failed)`;
   if (!row) return true;
   try {
-    const periods = await read(open(row.source));
+    const value = open(row.source);
+    const periods = value.startsWith("oauth:")
+      ? await refreshCalendar(value.slice(6))
+      : await read(value);
     await sql`update ella.google_schedule set busy=${JSON.stringify(periods)}::jsonb,synced_at=now(),failed=false where source=${row.source} and synced_at<=${row.synced_at}::timestamptz+interval '1 millisecond'`;
     return true;
   } catch {
     await sql`update ella.google_schedule set failed=true where source=${row.source} and synced_at<=${row.synced_at}::timestamptz+interval '1 millisecond'`;
     return false;
   }
+}
+
+export async function authorizeGoogle(
+  user: string,
+  code: string,
+  verifier: string,
+) {
+  const { busy, refresh } = await exchange(code, verifier);
+  const rows = await db()`insert into ella.google_schedule(owner_id,source,busy)
+ values(${user}::uuid,${seal("oauth:" + refresh)},${JSON.stringify(busy)}::jsonb)
+ on conflict(id) do update set source=excluded.source,busy=excluded.busy,failed=false,synced_at=now()
+ where ella.google_schedule.owner_id=excluded.owner_id and ella.google_schedule.failed returning id`;
+  return rows.length === 1;
 }

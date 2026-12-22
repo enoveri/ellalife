@@ -1,3 +1,4 @@
+import { enabled } from "@/lib/google-oauth";
 import { syncGoogle } from "@/lib/google-calendar";
 import type { Busy } from "@/lib/google-busy";
 import { GoogleConnection } from "@/components/google-connection";
@@ -9,10 +10,22 @@ export const dynamic = "force-dynamic";
 export default async function Calendar({
   searchParams,
 }: {
-  searchParams: Promise<{ conflict?: string }>;
+  searchParams: Promise<{ conflict?: string; google?: string }>;
 }) {
   const u = await requireAdmin(),
     sql = db();
+  const status = (await searchParams).google;
+  const result = new Map([
+    ["connected", "Google Calendar connected. Your busy times are now synced."],
+    ["cancelled", "Connection cancelled. No changes were made."],
+    ["already", "A calendar is already connected."],
+    ["expired", "The connection request expired. Please try again."],
+    [
+      "error",
+      "Could not connect Google Calendar. Check Calendar access and try again.",
+    ],
+    ["setup", "Google Calendar setup is pending."],
+  ]).get(status || "");
   await syncGoogle();
   const [rows, [profile], [google]] = await Promise.all([
     sql`
@@ -62,7 +75,13 @@ export default async function Calendar({
       <Link className="ui-link" href="/studio/pricing#consultation">
         Edit consultation pricing
       </Link>
+      {result && (
+        <p role="status" className="ui-card p-4">
+          {result}
+        </p>
+      )}
       <GoogleConnection
+        configured={enabled()}
         connected={!!google}
         owner={owner}
         failed={!!google?.failed}

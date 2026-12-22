@@ -1,13 +1,18 @@
 "use client";
 import { useActionState } from "react";
 import { CalendarSync, RefreshCw } from "lucide-react";
-import { googleAction } from "@/app/studio/calendar/google-actions";
+import {
+  beginGoogle,
+  googleAction,
+} from "@/app/studio/calendar/google-actions";
 export function GoogleConnection({
+  configured,
   connected,
   owner,
   failed,
   synced,
 }: {
+  configured: boolean;
   connected: boolean;
   owner: boolean;
   failed: boolean;
@@ -19,6 +24,29 @@ export function GoogleConnection({
       <h2 className="flex items-center gap-2 font-display text-xl">
         <CalendarSync size={21} /> Google Calendar
       </h2>
+      {(!connected || (owner && failed)) && (
+        <div className="space-y-3">
+          <p className="text-sm">
+            Choose your Google account to sync busy times from your primary
+            calendar. Ella checks for conflicts before booking and cannot edit
+            Google events or read their titles.
+          </p>
+          <form action={beginGoogle}>
+            <button type="submit" className="ui-btn" disabled={!configured}>
+              <CalendarSync size={18} />
+              {connected
+                ? "Reconnect Google Calendar"
+                : "Connect Google Calendar"}
+            </button>
+          </form>
+          {!configured && (
+            <p className="text-sm">
+              Google connection setup is pending. The private calendar link
+              option is available below.
+            </p>
+          )}
+        </div>
+      )}
       {connected ? (
         <>
           <p className="text-sm">
@@ -35,7 +63,7 @@ export function GoogleConnection({
             Only published availability can be booked. Google blocks overlapping
             times.{" "}
             {owner
-              ? "Select an event to allow bookings for that occurrence."
+              ? "Select a busy period to allow bookings during that time."
               : "Only the connected admin can change Google exceptions."}{" "}
             Existing appointments stay on your schedule.
           </p>
@@ -78,7 +106,7 @@ export function GoogleConnection({
       ) : (
         <details>
           <summary className="cursor-pointer font-semibold">
-            Connect Stella’s Google Calendar
+            Use a private iCal address instead
           </summary>
           <form className="mt-3 space-y-3 text-sm" action={submit}>
             <p>
@@ -139,7 +167,7 @@ export function EventOverride({
         if (
           !ignored &&
           !confirm(
-            "Ignore this Google event in Ella? Overlapping published times may immediately become bookable.",
+            "Ignore this Google busy period in Ella? Overlapping published times may immediately become bookable.",
           )
         )
           e.preventDefault();

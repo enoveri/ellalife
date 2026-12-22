@@ -1,4 +1,8 @@
 "use server";
+import { redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { consent, enabled } from "@/lib/google-oauth";
 import { requireAdmin } from "@/lib/auth/admin";
 import { db } from "@/lib/programs";
 import { syncGoogle, connectGoogle } from "@/lib/google-calendar";
@@ -45,4 +49,18 @@ export async function googleAction(previous: string, f: FormData) {
   }
   revalidatePath("/studio/calendar");
   return msg;
+}
+
+export async function beginGoogle() {
+  const user = await requireAdmin();
+  if (!enabled()) redirect("/studio/calendar?google=setup");
+  const state = randomBytes(32).toString("base64url"),
+    verifier = randomBytes(48).toString("base64url");
+  const jar = await cookies();
+  jar.set(
+    "__Host-ella-calendar",
+    JSON.stringify({ user: user.id, state, verifier }),
+    { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/" },
+  );
+  redirect(consent(state, verifier));
 }
