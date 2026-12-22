@@ -43,6 +43,21 @@ export async function changeSlots(f: FormData) {
   )
     return "Choose a future time and finish by midnight.";
   try {
+    if (f.has("edit")) {
+      if (count !== 1) return "Edit one time at a time.";
+      // Rotate the slot key so an older booking form cannot reserve the changed time.
+      const [saved] = await sql`update ella.coaching_slots
+        set id=gen_random_uuid(),starts_at=${start.toISOString()}::timestamptz,ends_at=${end.toISOString()}::timestamptz,
+          venue=${venue},meeting_url=${url}
+        where id=${uuid(f.get("edit"))}::uuid and starts_at>now()
+        and not exists(select 1 from ella.consultation_appointments where status in ('Confirmed','Proposed','Reschedule requested') and starts_at<${end.toISOString()} and ends_at>${start.toISOString()})
+        and not exists(select 1 from ella.program_sessions where cancelled_at is null and starts_at<${end.toISOString()} and ends_at>${start.toISOString()})
+        returning id`;
+      revalidatePath("/studio/calendar");
+      return saved
+        ? "Time updated."
+        : "This time has changed or overlaps a reservation. Check the calendar.";
+    }
     const result =
       await sql`insert into ella.coaching_slots(owner_id,starts_at,ends_at,venue,meeting_url)
  select ${u.id}::uuid,t,t+make_interval(mins=>${minutes}::int),${venue},${url}

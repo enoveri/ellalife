@@ -8,6 +8,7 @@ export type Slot = {
   venue: string;
   kind?: string;
   href?: string;
+  meeting?: string;
 };
 export function dayOf(start: string) {
   return new Date(Date.parse(start) + 10800000).toISOString().slice(0, 10);
@@ -44,9 +45,18 @@ export function SlotCalendar({
     new Date(Date.UTC(y, m + by, 1)).toISOString().slice(0, 7);
   const counts = new Map<string, Set<string>>();
   for (const s of slots) {
-    const d = dayOf(s.start);
-    if (!counts.has(d)) counts.set(d, new Set());
-    counts.get(d)!.add(s.kind || "Open");
+    const first = dayOf(s.start),
+      last = dayOf(new Date(Date.parse(s.end) - 1).toISOString());
+    const lower = month + "-01",
+      upper = move(1) + "-01";
+    for (
+      let d = first < lower ? lower : first;
+      d <= last && d < upper;
+      d = new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10)
+    ) {
+      if (!counts.has(d)) counts.set(d, new Set());
+      counts.get(d)!.add(s.kind || "Open");
+    }
   }
   return (
     <div className="month-picker">

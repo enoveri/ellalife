@@ -12,9 +12,9 @@ export default async function Calendar({
     sql = db();
   const [rows, [profile]] = await Promise.all([
     sql`
- select s.id,s.starts_at,s.ends_at,s.venue,'Open' as kind,null as href from ella.coaching_slots s where s.ends_at>now()
- union all select a.id,a.starts_at,a.ends_at,concat_ws(' · ',p.display_name,a.venue),a.status,'/studio/consultations/'||c.id from ella.consultation_appointments a join ella.goal_consultations c on c.id=a.consultation_id left join ella.profiles p on p.user_id=c.user_id where a.status<>'Cancelled' and a.ends_at>now()-interval '90 days'
- union all select id,starts_at,ends_at,title,'Programme','/studio/programs/'||program_id from ella.program_sessions where cancelled_at is null and ends_at>now()-interval '90 days'
+ select s.id,s.starts_at,s.ends_at,s.venue,'Open' as kind,null as href,s.meeting_url from ella.coaching_slots s where s.ends_at>now()
+ union all select a.id,a.starts_at,a.ends_at,concat_ws(' · ',p.display_name,a.venue),a.status,'/studio/consultations/'||c.id,null from ella.consultation_appointments a join ella.goal_consultations c on c.id=a.consultation_id left join ella.profiles p on p.user_id=c.user_id where a.status<>'Cancelled' and a.ends_at>now()-interval '90 days'
+ union all select id,starts_at,ends_at,title,'Programme','/studio/programs/'||program_id,null from ella.program_sessions where cancelled_at is null and ends_at>now()-interval '90 days'
  order by starts_at`,
     sql`select meeting_url from ella.profiles where user_id=${u.id}::uuid`,
   ]);
@@ -24,6 +24,7 @@ export default async function Calendar({
     end: new Date(r.ends_at).toISOString(),
     venue: String(r.venue),
     kind: String(r.kind),
+    meeting: r.meeting_url || "",
     href: r.href || undefined,
   }));
   return (
@@ -31,13 +32,10 @@ export default async function Calendar({
       <p className="ui-eyebrow">Ella Studio · One-on-one sessions</p>
       <h1 className="font-display text-4xl">Stella’s calendar</h1>
       <p>
-        Publish the times learners can book. Reservations appear here
-        automatically. The admin who publishes a slot receives the appointment
-        in their{" "}
+        Choose a day, then select a time to publish or edit it.{" "}
         <Link className="ui-link" href="/studio/profile#calendar">
-          calendar feed
+          Sync calendar
         </Link>
-        .
       </p>
       {(await searchParams).conflict && (
         <p role="alert">
@@ -45,7 +43,10 @@ export default async function Calendar({
           proposal.
         </p>
       )}
-      <Link className="ui-link" href="/studio/pricing#consultation">Edit consultation pricing</Link><StudioCalendar
+      <Link className="ui-link" href="/studio/pricing#consultation">
+        Edit consultation pricing
+      </Link>
+      <StudioCalendar
         slots={slots}
         meeting={profile?.meeting_url || ""}
         today={new Date(Date.now() + 10800000).toISOString().slice(0, 10)}
