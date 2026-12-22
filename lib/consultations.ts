@@ -6,3 +6,8 @@ export async function notice(cid:string,actor:string,to:"admins"|"member",title:
 export const localInput=(x:unknown)=>new Date(new Date(String(x)).valueOf()+3*3600000).toISOString().slice(0,16);
 export function safeDay(x:string){if(!x)return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(x))throw Error("Invalid date");const d=new Date(x+"T00:00:00Z");if(!Number.isFinite(d.valueOf())||d.toISOString().slice(0,10)!==x)throw Error("Invalid date");return x;}
 export function safeLink(x:string){if(!x)return null;const u=new URL(x);if(u.protocol!=="https:"||u.username||u.password)throw Error("Use a secure HTTPS link");return u.href;}
+
+export async function consultationPrice(){
+ const [row]=await db()`select amount,version from ella.consultation_pricing where id`
+ return {amount:Number(row.amount),version:String(row.version)}
+}

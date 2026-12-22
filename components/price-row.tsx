@@ -29,13 +29,13 @@ export function PriceRow({
       <input type="hidden" name="version" value={version} />
       <Link
         className="flex items-center gap-3 min-w-0"
-        href={"/studio/programs/" + id}
+        href={id==="consultation"?"/studio/calendar":"/studio/programs/" + id}
       >
         <img className="mini-cover" alt="" src={cover} />
         <span className="break-words">
           <strong>{title}</strong>
           <small className="block">
-            {published ? "Published" : "Draft"} · {ugx(amount)}
+            {id==="consultation"?"Per consultation":published ? "Published" : "Draft"} · {ugx(amount)}
           </small>
         </span>
       </Link>

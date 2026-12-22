@@ -1,6 +1,7 @@
 "use server";
 import { db, uuid, roomAccess, field } from "@/lib/programs";
-import { customer, sendConsultationEmails } from "@/lib/consultations";
+import {localEstimate} from "@/components/course-card";
+import { consultationPrice,customer, sendConsultationEmails } from "@/lib/consultations";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 
@@ -13,12 +14,13 @@ export async function availability(program: string) {
  and not exists(select 1 from ella.consultation_appointments a where a.status in ('Proposed','Confirmed','Reschedule requested') and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  order by s.starts_at`;
-  return rows.map((s) => ({
+  const rate=await consultationPrice();
+  return {rate:{...rate,estimate:await localEstimate(rate.amount)},rows:rows.map((s) => ({
     id: String(s.id),
     start: new Date(s.starts_at).toISOString(),
     end: new Date(s.ends_at).toISOString(),
     venue: String(s.venue),
-  }));
+  }))};
 }
 
 export async function book(f: FormData) {
@@ -34,17 +36,17 @@ export async function book(f: FormData) {
   try {
     // Claim the interval and create the plan, appointment and inbox notices in one database statement.
     const [saved] = await db()`with claimed as (
- delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e
- where p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
+ delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e,ella.consultation_pricing rate
+ where rate.id and rate.version::text=${field(f,"quote",40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
  and s.id=${slot}::uuid and s.starts_at>now()
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
- returning s.*,p.title as program_title
+ returning s.*,nullif(rate.amount,0) as charge,p.title as program_title
  ), goal as (
  insert into ella.plans(user_id,title,next_action,target_date)
  select ${user.id}::uuid,left('One-on-one · '||program_title,120),'Meet Stella for a one-on-one session',(starts_at at time zone 'Africa/Kampala')::date from claimed returning *
  ), consult as (
- insert into ella.goal_consultations(goal_id,user_id,goal_title,goal_next_action,goal_target_date,category,context,desired_support,preferred_format,status,assigned_to)
- select g.id,g.user_id,g.title,g.next_action,g.target_date,'Personal growth',s.program_title,${topic},case when s.meeting_url is null then 'Physical consultation' else 'Online consultation' end,'In review',s.owner_id from goal g cross join claimed s returning *
+ insert into ella.goal_consultations(goal_id,user_id,goal_title,goal_next_action,goal_target_date,category,context,desired_support,preferred_format,status,assigned_to,fee_ugx)
+ select g.id,g.user_id,g.title,g.next_action,g.target_date,'Personal growth',s.program_title,${topic},case when s.meeting_url is null then 'Physical consultation' else 'Online consultation' end,'In review',s.owner_id,s.charge from goal g cross join claimed s returning *
  ), appointment as (
  insert into ella.consultation_appointments(consultation_id,starts_at,ends_at,venue,meeting_url,status)
  select c.id,s.starts_at,s.ends_at,s.venue,s.meeting_url,'Confirmed' from consult c cross join claimed s returning *
@@ -53,7 +55,10 @@ export async function book(f: FormData) {
  select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
  ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`;
-    if (!saved) return conflict;
+    if(!saved){
+  if((await consultationPrice()).version!==f.get("quote"))return {error:"The fee changed. Please review the updated price and choose your time again."}
+  return conflict
+}
     after(async () => {
       await sendConsultationEmails(
         saved.notices.map((id: string) => ({ id })),

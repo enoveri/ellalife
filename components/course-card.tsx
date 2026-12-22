@@ -36,6 +36,11 @@ const local = cache(async () => {
   } catch {}
   return null;
 });
+export async function localEstimate(amount:number){
+  const fx=amount?await local():null
+  if(!fx)return null
+  return new Intl.NumberFormat("en",{style:"currency",currency:fx.currency,currencyDisplay:"code"}).format(fx.rate*amount)
+}
 export async function Price({
   amount,
   detail = false,
@@ -43,13 +48,8 @@ export async function Price({
   amount: number;
   detail?: boolean;
 }) {
-  const fx = amount ? await local() : null;
-  if (!fx) return <strong className="course-price">{ugx(amount)}</strong>;
-  const formatted = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: fx.currency,
-    currencyDisplay: "code",
-  }).format(fx.rate * amount);
+  const formatted = await localEstimate(amount);
+  if(!formatted)return <strong className="course-price">{ugx(amount)}</strong>
   return (
     <span className="course-price">
       ≈ {formatted}

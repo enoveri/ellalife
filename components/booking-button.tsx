@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, X, CheckCircle } from "lucide-react";
 import Link from "next/link";
+import {ugx} from "@/lib/course-design";
 import { availability, book } from "@/app/programs/booking";
 import { SlotCalendar, dayOf, times, type Slot } from "./slot-calendar";
 export function BookingButton({
@@ -12,6 +13,7 @@ export function BookingButton({
   program: string;
   admin: boolean;
 }) {
+  const [rate,setRate]=useState<{amount:number,version:string,estimate:string|null}>();
   const modal = useRef<HTMLDialogElement>(null);
   const [ready, mount] = useState(false),
     [slots, set] = useState<Slot[]>([]),
@@ -25,12 +27,12 @@ export function BookingButton({
     busy(true);
     select(undefined);
     try {
-      const rows = await availability(program);
+      const {rows,rate} = await availability(program);setRate(rate);
       set(rows);
       pick(rows.length ? dayOf(rows[0].start) : "");
     } catch {
       say("Could not load times. Close and try again.");
-      set([]);
+      setRate(undefined);set([]);
     } finally {
       busy(false);
     }
@@ -72,6 +74,7 @@ export function BookingButton({
           </button>
         </div>
         <p role="status">{message}</p>
+        {rate&&!pending&&<div className="mb-4 rounded-xl bg-[#F8EEE3] p-3 text-sm"><strong>Consultation fee · {ugx(rate.amount)}</strong>{rate.estimate&&<> · ≈ {rate.estimate} <a href="https://www.exchangerate-api.com" className="underline" target="_blank" rel="noreferrer">ExchangeRate-API</a></>}{rate.amount>0&&<p>{id?"Open the appointment to pay.":"Pay in UGX after booking. This fee is separate from your programme."}</p>}</div>}
         {id ? (
           <div className="space-y-4">
             <CheckCircle />
@@ -80,7 +83,7 @@ export function BookingButton({
               appointment is on the Ella calendar.
             </p>
             <Link className="ui-btn" href={"/customer/consultations/" + id}>
-              View appointment and calendar options
+              {rate?.amount?"View appointment and pay":"View appointment and calendar options"}
             </Link>
             <button className="ui-link" onClick={() => modal.current?.close()}>
               Continue learning
@@ -150,7 +153,7 @@ export function BookingButton({
                   }}
                 >
                   <input type="hidden" name="slot" value={choice.id} />
-                  <input type="hidden" name="program" value={program} />
+                  <input type="hidden" name="quote" value={rate?.version}/><input type="hidden" name="program" value={program} />
                   <p>
                     Your local time ·{" "}
                     {new Date(choice.start).toLocaleDateString()} ·{" "}
@@ -171,7 +174,7 @@ export function BookingButton({
                     coaching team.
                   </label>
                   <button className="ui-btn" disabled={pending}>
-                    Confirm booking
+                    {rate?.amount?"Book for "+ugx(rate.amount):"Confirm booking"}
                   </button>
                 </form>
               )}

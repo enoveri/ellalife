@@ -45,7 +45,7 @@ export default async function Calendar({
           proposal.
         </p>
       )}
-      <StudioCalendar
+      <Link className="ui-link" href="/studio/pricing#consultation">Edit consultation pricing</Link><StudioCalendar
         slots={slots}
         meeting={profile?.meeting_url || ""}
         today={new Date(Date.now() + 10800000).toISOString().slice(0, 10)}
