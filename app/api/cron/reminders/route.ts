@@ -86,13 +86,28 @@ export async function GET(req: NextRequest) {
     from logged l join agg a on a.uid = l.user_id
     returning id` : [];
 
+  const targets = eatHour >= 8 && eatHour < 12 ? await s`with due as (
+    select g.id, g.user_id, case when follow_due then 'Your follow-up is due'
+      when overdue then 'Review your overdue steps' else 'Time for a target check-in' end as title
+    from ella.target_summary g where completed_at is null and reminders
+    and (follow_due or overdue or last_activity <= now()-interval '7 days')
+    and not exists (select 1 from ella.reminder_log l where l.kind='target-review' and l.user_id=g.user_id and l.ref like g.id::text||':%' and sent_at>now()-interval '7 days')
+  ), logged as (
+    insert into ella.reminder_log(kind,ref,user_id)
+    select 'target-review',id::text||':'||(now() at time zone 'Africa/Kampala')::date::text,user_id from due
+    on conflict do nothing returning ref,user_id
+  )
+  insert into ella.community_notifications(user_id,title,body,action_path)
+  select d.user_id,d.title,'Open your target to review progress and choose your next step.','/customer/targets/'||d.id::text
+  from due d join logged l on l.user_id=d.user_id and split_part(l.ref,':',1)=d.id::text returning id` : [];
   // Keep the log small.
   await s`delete from ella.reminder_log where sent_at < now() - interval '45 days'`;
 
-  const ids = [...sessions, ...appointments, ...digest].map(r => String(r.id));
+  const ids = [...sessions, ...appointments, ...digest,...targets].map(r => String(r.id));
   await deliverNotifications(ids, "Ella reminder");
   const courses=await courseAlerts();
-  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
+  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,targets:targets.length,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
 }
+
 
 

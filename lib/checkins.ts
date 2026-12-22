@@ -21,9 +21,9 @@ export const addDays = (day: string, n: number) => new Date(Date.parse(day + "T0
 export const shortDay = (day: string) => new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", weekday: "short", day: "numeric", month: "short"});
 
 /** Check-ins for the last `days` days (oldest first), with the focus goal's title. */
-export async function recentCheckins(user: string, days: number): Promise<Checkin[]> {
+export async function recentCheckins(user: string, days: number, sharedOnly = false): Promise<Checkin[]> {
   const rows = await db()`select c.day::text as day, c.mood, c.energy, c.note, c.focus_plan_id, g.title as focus
-    from ella.daily_checkins c left join ella.plans g on g.id = c.focus_plan_id
+    from ella.daily_checkins c left join ella.plans g on g.id = c.focus_plan_id and (not ${sharedOnly} or g.share_progress)
     where c.user_id = ${user}::uuid and c.day > (now() at time zone 'Africa/Kampala')::date - ${days}::int
     order by c.day`;
   return rows as Checkin[];
@@ -41,3 +41,4 @@ export async function streak(user: string) {
   const total = (await db()`select count(*)::int as n from ella.daily_checkins where user_id = ${user}::uuid`)[0]?.n ?? 0;
   return {streak: n, total: Number(total)};
 }
+

@@ -23,7 +23,7 @@ export default async function Clients({searchParams}: {searchParams: Promise<{q?
         and day > (now() at time zone 'Africa/Kampala')::date - 14 order by day desc limit 3) x where x.mood <= 2) as low_recent,
       (select round(avg(mood), 1)::text from ella.daily_checkins c where c.user_id = p.user_id and mood is not null
         and day > (now() at time zone 'Africa/Kampala')::date - 7) as avg7,
-      (select count(*)::int from ella.plans g where g.user_id = p.user_id and g.completed_at is null) as goals,
+      (select count(*)::int from ella.plans g where g.share_progress and g.user_id = p.user_id and g.completed_at is null) as goals,
       (select count(*)::int from ella.program_enrollments e where e.user_id = p.user_id) as programs,
       (select count(*)::int from ella.goal_consultations g where g.user_id = p.user_id and g.status <> 'Closed') as open_consults
     from ella.profiles p
@@ -79,3 +79,4 @@ export default async function Clients({searchParams}: {searchParams: Promise<{q?
     </section>
   );
 }
+

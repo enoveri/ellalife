@@ -10,9 +10,17 @@ import {
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 
-export async function availability(program: string) {
+export async function availability(program: string, consultation?: string) {
   const user = await customer();
-  if (!(await roomAccess(user.id, uuid(program)))) throw Error("Enrol first");
+  if (consultation) {
+    if (
+      !(
+        await db()`select 1 from ella.target_summary g where g.case_id=${uuid(consultation)}::uuid and g.user_id=${user.id}::uuid and g.completed_at is null and not g.can_request and g.meeting is null and g.preferred_format<>'Written guidance' and (g.fee_ugx is null or g.payment='Confirmed')`
+      ).length
+    )
+      throw Error("Unavailable");
+  } else if (!(await roomAccess(user.id, uuid(program))))
+    throw Error("Enrol first");
   if (!(await syncGoogle())) throw Error("Schedule unavailable");
   const rows =
     await db()`select s.id,s.starts_at,s.ends_at,s.venue from ella.coaching_slots s
@@ -20,7 +28,9 @@ export async function availability(program: string) {
  and not exists(select 1 from ella.consultation_appointments a where a.status in ('Proposed','Confirmed','Reschedule requested') and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  order by s.starts_at`;
-  const rate = await consultationPrice();
+  const rate = consultation
+    ? { amount: 0, version: "existing" }
+    : await consultationPrice();
   return {
     rate: { ...rate, estimate: await localEstimate(rate.amount) },
     rows: rows.map((s) => ({
@@ -34,10 +44,14 @@ export async function availability(program: string) {
 
 export async function book(f: FormData) {
   const user = await customer(),
-    program = uuid(f.get("program")),
+    consultation = field(f, "consultation", 40),
+    program = consultation ? "" : uuid(f.get("program")),
     slot = uuid(f.get("slot")),
     topic = field(f, "topic", 1000);
-  if (!topic || !f.has("consent") || !(await roomAccess(user.id, program)))
+  if (
+    !f.has("consent") ||
+    (!consultation && (!topic || !(await roomAccess(user.id, program))))
+  )
     return { error: "Please check your enrolment, topic and consent." };
   const conflict = {
     error: "That time is no longer available. Please choose another.",
@@ -46,7 +60,26 @@ export async function book(f: FormData) {
     if (!(await syncGoogle(true)))
       return { error: "Calendar unavailable. Please try again shortly." };
     // Claim the interval and create the plan, appointment and inbox notices in one database statement.
-    const [saved] = await db()`with claimed as (
+    const [saved] = consultation
+      ? await db()`with claimed as (
+ delete from ella.coaching_slots s using ella.target_summary g
+ where g.case_id=${uuid(consultation)}::uuid and g.user_id=${user.id}::uuid and g.completed_at is null and not g.can_request and g.meeting is null and g.preferred_format<>'Written guidance' and (g.fee_ugx is null or g.payment='Confirmed')
+ and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
+ and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
+
+ returning s.*
+ ), consult as (
+ update ella.goal_consultations c set assigned_to=s.owner_id,status=case when c.status='Submitted' then 'In review' else c.status end,updated_at=now()
+ from claimed s where c.id=${uuid(consultation)}::uuid returning c.*
+ ), appointment as (
+ insert into ella.consultation_appointments(consultation_id,starts_at,ends_at,venue,meeting_url,status,target_booking)
+ select c.id,s.starts_at,s.ends_at,s.venue,s.meeting_url,'Confirmed',true from consult c cross join claimed s returning *
+ ), alerts as (
+ insert into ella.community_notifications(user_id,title,body,action_path)
+ select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
+ from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
+ ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`
+      : await db()`with claimed as (
  delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e,ella.consultation_pricing rate
  where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
  and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
@@ -67,7 +100,10 @@ export async function book(f: FormData) {
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
  ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`;
     if (!saved) {
-      if ((await consultationPrice()).version !== f.get("quote"))
+      if (
+        !consultation &&
+        (await consultationPrice()).version !== f.get("quote")
+      )
         return {
           error:
             "The fee changed. Please review the updated price and choose your time again.",
@@ -91,7 +127,8 @@ export async function book(f: FormData) {
       revalidatePath(p);
     return { id: String(saved.consultation_id) };
   } catch (e) {
-    if ((e as { code?: string }).code === "23P01") return conflict;
+    if (["23P01", "23505"].includes((e as { code: string }).code))
+      return conflict;
     throw e;
   }
 }

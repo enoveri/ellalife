@@ -27,11 +27,11 @@ export default async function Client({params, searchParams}: {params: Promise<{i
   const q = await searchParams;
   const [contact, checkins, st, goals, programs, consultations, payments, orders, notes, shared, catalog] = await Promise.all([
     s`select * from ella.client_contact(${admin.id}::uuid, ${id}::uuid)`,
-    recentCheckins(id, 60),
+    recentCheckins(id, 60, true),
     streak(id),
     s`select g.id, g.title, g.next_action, g.target_date, g.completed_at,
         (select count(*)::int from ella.daily_checkins c where c.focus_plan_id = g.id) as focus_days
-      from ella.plans g where g.user_id = ${id}::uuid order by g.completed_at nulls first, g.target_date nulls last limit 50`,
+      from ella.plans g where g.share_progress and g.user_id = ${id}::uuid order by g.completed_at nulls first, g.target_date nulls last limit 50`,
     s`select pr.id, pr.title, e.enrolled_at,
         (select count(*)::int from ella.program_lessons l where l.program_id = pr.id and l.archived_at is null) as total,
         (select count(*)::int from ella.program_progress r join ella.program_lessons l on l.id = r.lesson_id
@@ -134,8 +134,8 @@ export default async function Client({params, searchParams}: {params: Promise<{i
           </div>
 
           <div className={cbox}>
-            <h2 className={h2}><Target size={22} /> Goals</h2>
-            {!goals.length && <p className="text-sm text-[#785c58]">No goals set yet.</p>}
+            <h2 className={h2}><Target size={22} /> Shared targets</h2>
+            {!goals.length && <p className="text-sm text-[#785c58]">No targets shared for progress tracking.</p>}
             {active.map(g => (
               <article key={g.id} className="space-y-1 border-t border-[#E8BAB9] pt-2 text-sm">
                 <p className="font-semibold">{g.title}</p>
@@ -247,3 +247,4 @@ export default async function Client({params, searchParams}: {params: Promise<{i
     </section>
   );
 }
+
