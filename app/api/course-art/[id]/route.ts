@@ -9,8 +9,12 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
-  if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id))
+  const { id: slug } = await params;
+  const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
+  const parts = slug.split(".");
+  const jpeg = parts.length === 3 && uuid.test(parts[1]) && parts[2] === "jpg";
+  const id = jpeg ? parts[0] : slug;
+  if (!uuid.test(id))
     return new Response(null, { status: 404 });
   const [p] =
     await db()`select p.title,p.category,p.price_ugx,p.duration_days,p.self_paced,p.published,encode(a.image,'base64') image from ella.programs p left join ella.program_art a on a.id=p.art_id where p.id=${id}::uuid`;
@@ -26,7 +30,7 @@ export async function GET(
       : "private, no-store",
     "X-Content-Type-Options": "nosniff",
   };
-  if (!new URL(req.url).searchParams.has("flyer"))
+  if (!jpeg && !new URL(req.url).searchParams.has("flyer"))
     return new Response(new Uint8Array(bytes), {
       headers: { ...headers, "Content-Type": "image/webp" },
     });
@@ -34,11 +38,22 @@ export async function GET(
     .resize(600, 630, { fit: "cover", position: "centre" })
     .jpeg()
     .toBuffer();
-  return flyer(
+  const rendered = flyer(
     p,
     photo,
     await readFile(dir + "fraunces.woff"),
     await readFile(dir + "inter.woff"),
     headers,
   );
+  if (!jpeg) return rendered;
+  const bytesJpg = await sharp(Buffer.from(await rendered.arrayBuffer()))
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
+  return new Response(new Uint8Array(bytesJpg), {
+    headers: {
+      ...headers,
+      "Content-Type": "image/jpeg",
+      "Content-Length": String(bytesJpg.length),
+    },
+  });
 }

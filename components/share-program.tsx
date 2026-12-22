@@ -1,4 +1,5 @@
 "use client";
+import { programmeLinks } from "@/lib/course-design";
 import { useState } from "react";
 import { Share2, Link2, Download, Check } from "lucide-react";
 export function ShareProgram({
@@ -12,7 +13,7 @@ export function ShareProgram({
 }) {
   const [done, set] = useState(false),
     [manual, show] = useState(false);
-  const url = "https://ellalife.org/programs/" + id;
+  const { url } = programmeLinks(id, version);
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);

@@ -22,3 +22,14 @@ export function pace(p: Record<string, any>) {
 export function ugx(n: number) {
   return n ? "UGX " + Number(n).toLocaleString("en-US") : "Free";
 }
+
+// Keep the URL sent by native share and the Open Graph identifier in sync.
+export function programmeLinks(id: string, version: string) {
+  const origin = "https://ellalife.org";
+  const canonical = origin + "/programs/" + id;
+  return {
+    canonical,
+    url: canonical + "?share=" + version,
+    image: origin + "/api/course-art/" + id + "." + version + ".jpg",
+  };
+}
