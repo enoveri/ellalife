@@ -1,3 +1,4 @@
+import { SaveForm } from "./consultation-controls";
 import Link from "next/link";
 import { publishReport } from "@/app/studio/accountability/actions";
 import { db } from "@/lib/programs";
@@ -41,17 +42,25 @@ export function Report({ c }: { c: Row }) {
     </article>
   );
 }
-export async function TargetReport({ c, admin }: { c: Row; admin: boolean }) {
+export async function TargetReport({
+  c,
+  admin,
+  booking = false,
+}: {
+  c: Row;
+  admin: boolean;
+  booking?: boolean;
+}) {
   const s = db(),
     [g] =
       await s`select case_id,share_progress,case when share_progress then progress end as progress,case when share_progress then last_activity end as last_activity,case when share_progress then blocked end as blocked,case when share_progress then overdue end as overdue,case when share_progress then reviewed end as reviewed,case when share_progress or not ${admin} then completed_at end as completed_at,meeting,payment,fee_ugx,preferred_format,can_request,status,follow_due,reported_at from ella.target_summary where id=${c.goal_id}::uuid and user_id=${c.user_id}::uuid`;
   const programs =
-    admin || c.recommended_program
+    !booking && (admin || c.recommended_program)
       ? await s`select id,title from ella.programs where published order by title`
       : [];
   return (
     <div className="space-y-3">
-      {!admin && (
+      {booking && !admin && (
         <div className="flex flex-wrap gap-4 items-center">
           <Link className="ui-link" href={"/customer/targets/" + c.goal_id}>
             ← Open target & progress
@@ -67,7 +76,7 @@ export async function TargetReport({ c, admin }: { c: Row; admin: boolean }) {
           {g.share_progress ? g.progress + "%" : "Progress private"} →
         </Link>
       )}
-      {c.report && (
+      {!booking && c.report && (
         <Report
           c={{
             ...c,
@@ -77,11 +86,16 @@ export async function TargetReport({ c, admin }: { c: Row; admin: boolean }) {
         />
       )}
       {admin && (
-        <details className="ui-card p-4">
+        <details open={!c.report} className="ui-card p-4">
           <summary className="cursor-pointer font-semibold">
             {c.report ? "Update shared report" : "Write consultation report"}
           </summary>
-          <form action={publishReport} className="space-y-3 mt-4">
+          <SaveForm
+            success="Report shared"
+            draft="report"
+            action={publishReport}
+            className="space-y-3 mt-4"
+          >
             <input type="hidden" name="consultation" value={c.id} />
             <label className="block">
               Summary & recommendations
@@ -145,7 +159,7 @@ export async function TargetReport({ c, admin }: { c: Row; admin: boolean }) {
               placeholder="https://…"
             />
             <button className="ui-btn">Share report with member</button>
-          </form>
+          </SaveForm>
         </details>
       )}
     </div>
