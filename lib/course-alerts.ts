@@ -49,7 +49,8 @@ export async function courseAlerts(id: string | null = null) {
         (x) => p.lessons.length && x.done?.length === p.lessons.length,
       ).length + " completed in total",
     ].join("\n");
-    const events = people.flatMap((x) => plan(p, x, now));
+    // The welcome series has a dedicated delivery queue. Keep programme alerts independent.
+    const events = people.flatMap((x) => plan(p, x, now)).filter(e=>p.id!=="6561d119-fb80-41df-9c41-25dcab8eef9d"||!e.k.startsWith("letter"));
     for (let i = 0; i < events.length; i += 100) {
       const rows = await s`with added as (
  insert into ella.course_delivery(program_id,user_id,event_key,channel,subject,body,path,state)
@@ -171,5 +172,6 @@ export async function drain(id: string | null) {
   }
   return jobs.length;
 }
+
 
 

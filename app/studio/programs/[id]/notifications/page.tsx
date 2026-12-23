@@ -15,6 +15,7 @@ async function save(f: FormData) {
     s = db();
   const [p] = await s`select alert_rules from ella.programs where id=${id}`;
   const rules: Rules = { ...defaults, ...p.alert_rules };
+  if (id==="6561d119-fb80-41df-9c41-25dcab8eef9d"&&key.startsWith("letter"))return;
   if (!Object.hasOwn(rules, key)) throw Error("Unknown notification");
   const r = rules[key],
     title = field(f, "title", 150),
@@ -109,7 +110,8 @@ export default async function Centre({
         Personalise with {"{name}"} and {"{program}"}. Daily lessons also
         support {"{day}, {lesson}, {affirmation}, {action} and {reflection}"}.
       </p>
-      {Object.entries(rules)
+      <Link href="/studio/sequences" className="ui-link">Manage email sequences →</Link>
+{Object.entries(rules).filter(([k])=>id!=="6561d119-fb80-41df-9c41-25dcab8eef9d"||!k.startsWith("letter"))
         .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
         .map(([k, r]) => (
           <details key={k} className="ui-card p-4">
@@ -232,3 +234,4 @@ export default async function Centre({
     </section>
   );
 }
+

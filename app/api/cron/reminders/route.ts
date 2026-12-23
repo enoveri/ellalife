@@ -1,3 +1,4 @@
+import {processSeries} from "@/lib/email-series";
 import {syncGoogle} from "@/lib/google-calendar";
 import {courseAlerts} from "@/lib/course-alerts";
 import {NextRequest, NextResponse} from "next/server";
@@ -105,9 +106,10 @@ export async function GET(req: NextRequest) {
 
   const ids = [...sessions, ...appointments, ...digest,...targets].map(r => String(r.id));
   await deliverNotifications(ids, "Ella reminder");
-  const courses=await courseAlerts();
-  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,targets:targets.length,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
+  const [courses,sequences]=await Promise.all([courseAlerts(),processSeries().catch(()=>{console.error("Email series job failed");return {error:true}})]);
+  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sequences,targets:targets.length,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
 }
+
 
 
 
