@@ -2,12 +2,13 @@
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight,Newspaper,Quote} from "lucide-react";
+import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight,Newspaper,Quote,Heart} from "lucide-react";
 import {BagLink} from "@/components/bag-link";
 import {Sheet} from "@/components/sheet";
 
 const tabs=[{label:"Home",url:"/",Icon:Home},{label:"Shop",url:"/shop",Icon:ShoppingBag},{label:"Programs",url:"/programs",Icon:BookOpen},{label:"Chats",url:"/chats",Icon:MessageCircle},{label:"My space",url:"/account",Icon:UserRound}];
 const more=[
+  {label:"About Ella",hint:"What we believe and how it works",url:"/about",Icon:Heart},
   {label:"My journal",hint:"Private reflections",url:"/customer/journal",Icon:NotebookPen},
   {label:"Experiences",hint:"Workshops and vision sessions",url:"/experiences",Icon:CalendarDays},
   {label:"The Ella edit",hint:"Articles and inspiration from Ella",url:"/blog",Icon:Newspaper},
@@ -37,7 +38,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
   const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/install"||path==="/notifications"||/^\/customer\/.+/.test(path);
   const active=(url:string)=>url==="/"?path==="/":url==="/account"?path.startsWith("/account")||customer:path.startsWith(url);
   const current=tabs.findIndex(t=>active(t.url));
-  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":tabs[current]?.label||"Ella";
+  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":tabs[current]?.label||"Ella";
 
   useEffect(()=>{setOpen(false)},[path]);
   useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[path]);
@@ -50,11 +51,11 @@ export function NativeShell({children}:{children:React.ReactNode}){
   useEffect(()=>{try{if(sessionStorage.getItem("ella-launched"))return;sessionStorage.setItem("ella-launched","1");const standalone=matchMedia("(display-mode: standalone)").matches||(navigator as Navigator&{standalone?:boolean}).standalone;if(standalone&&location.pathname==="/"&&!location.search)fetch("/api/me",{cache:"no-store"}).then(r=>r.json()).then((d:Me)=>{if(d.signedIn&&location.pathname==="/")router.replace("/account")}).catch(()=>{})}catch{}},[router]);
   usePullToRefresh(!auth&&!studio,()=>router.refresh());
 
-  if(auth)return <main className="native-auth" id="ella-main">{children}</main>;
+  if(auth)return <main className="native-auth" data-photo="" id="ella-main">{children}</main>;
   if(studio)return <main className="native-studio" id="ella-main">{children}</main>;
 
   const onTab=(url:string,i:number)=>(e:React.MouseEvent)=>{tick();if(i===current&&path===url){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"});}};
-  return <div className="native-app">
+  return <div className="native-app" data-public={/^\/($|about|blog|programs|shop|letters|install|story)/.test(path)||undefined}>
     <a href="#ella-main" className="sr-only focus:not-sr-only">Skip to content</a>
     <header className="native-header" data-scrolled={scrolled||undefined}>
       <div className="native-header-inner">
@@ -69,7 +70,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
           <BagLink/>
         </div>
       </div>
-      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link></nav>
+      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link><Link href="/about" aria-current={path==="/about"?"page":undefined}><Heart size={17}/>About</Link></nav>
     </header>
     <div className="native-ptr" aria-hidden><span/></div>
     <main id="ella-main" className="native-content" key={path}>{children}</main>

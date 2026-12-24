@@ -1,5 +1,6 @@
 import Image from "next/image";import {notFound} from "next/navigation";import {Truck,Smartphone,ShieldCheck} from "lucide-react";import {products,money} from "@/lib/products";import {AddToBag} from "@/components/add-to-bag";import {ProductCard} from "@/components/product-card";
 export function generateStaticParams(){return products.map(p=>({id:p.id}))}
+export async function generateMetadata({params}:{params:Promise<{id:string}>}){const {id}=await params;const p=products.find(x=>x.id===id);return p?{title:p.name,description:`${p.name}, ${money(p.price)}. ${p.category} from the Ella collection.`,alternates:{canonical:"/shop/"+id},robots:{index:true,follow:true}}:{}}
 export default async function Product({params}:{params:Promise<{id:string}>}){const {id}=await params;const p=products.find(x=>x.id===id);if(!p)notFound();const related=[...products.filter(x=>x.id!==id&&x.category===p.category),...products.filter(x=>x.id!==id&&x.category!==p.category)].slice(0,4);
 return <div className="ui-page mx-auto max-w-6xl space-y-6 px-4 pt-3 md:px-8">
   <div className="grid gap-6 md:grid-cols-2 md:gap-10">

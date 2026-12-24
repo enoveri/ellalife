@@ -1,17 +1,13 @@
 import Link from "next/link";
-import {
-  Compass,
-  UsersRound,
-  BookHeart,
-  MoveRight,
-  ChevronRight,
-  Search,
-  Leaf,
-} from "lucide-react";
+import { UsersRound, ChevronRight, Search } from "lucide-react";
+import { PageHero } from "@/components/page-hero";
+import { SiteFooter } from "@/components/site-footer";
+import { listed } from "@/lib/seo";
 import { db } from "@/lib/programs";
 import { CourseCard, RateCredit } from "@/components/course-card";
 import { categories } from "@/lib/course-design";
 export const dynamic = "force-dynamic";
+export const metadata = listed("/programs", "Programs", "Guided personal growth programs from Ella, with short lessons and a supportive community.");
 export default async function Programs({
   searchParams,
 }: {
@@ -31,40 +27,13 @@ export default async function Programs({
   );
   return (
     <div className="ui-page course-library mx-auto space-y-6 px-4 py-6 md:px-8">
-      <header className="library-intro">
-        <div>
-          <p className="ui-eyebrow">
-            <Leaf size={16} /> Ella programmes
-          </p>
-          <h1>
-            Your next <em>chapter.</em>
-          </h1>
-          <p>
-            Choose a goal and build a routine with guided lessons and the Ella
-            community.
-          </p>
-        </div>
-        <ol aria-label="How it works">
-          <li>
-            <Compass />
-            Choose
-          </li>
-          <li aria-hidden>
-            <MoveRight />
-          </li>
-          <li>
-            <BookHeart />
-            Practise
-          </li>
-          <li aria-hidden>
-            <MoveRight />
-          </li>
-          <li>
-            <UsersRound />
-            Connect
-          </li>
-        </ol>
-      </header>
+      <PageHero
+        photo="coffee"
+        focus="50% 35%"
+        eyebrow="Ella programs"
+        title={<>Your next <em>chapter.</em></>}
+        text="Choose a goal and build a routine with guided lessons and the Ella community."
+      />
       {(rows.length > 1 || q || category) && (
         <form className="catalogue-search" action="/programs">
           <input
@@ -126,6 +95,7 @@ export default async function Programs({
         </span>
         <ChevronRight size={17} />
       </Link>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,18 +1,24 @@
 import {CourseCard,RateCredit} from "@/components/course-card";import {MoveRight} from "lucide-react";
 import Image from "next/image";import Link from "next/link";
-import {ArrowRight,ShoppingBag,Target,ChevronRight,Sparkles,Newspaper,MessageCircleHeart,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
+import {ArrowRight,ChevronRight,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
 import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {products} from "@/lib/products";
-import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";
+import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";
 export const dynamic="force-dynamic";
+export const metadata=listed("/","Ella | Become What You Imagine","Life coaching in Uganda: guided programs, personal guidance, a private journal and a community for the life you are growing into.");
 
-const shortcuts=[{label:"Programs",href:"/programs",Icon:Target},{label:"Shop",href:"/shop",Icon:ShoppingBag},{label:"Blog",href:"/blog",Icon:Newspaper},{label:"Ask Ella",href:"/customer/consultations/new",Icon:MessageCircleHeart}];
+const doors=[
+  {photo:"window",focus:"35% 75%",title:"Programs",text:"Guided lessons, one day at a time",href:"/programs"},
+  {photo:"coffee",focus:"45% 60%",title:"Ask Ella",text:"Private, personal guidance",href:"/customer/consultations/new"},
+  {photo:"pink-desk",focus:"60% 80%",title:"Journal",text:"Your own quiet place to write",href:"/customer/journal"},
+  {photo:"notes",focus:"35% 50%",title:"Shop",text:"Finds for your home and routines",href:"/shop"},
+];
 const steps=[
   {Icon:Compass,title:"Choose your path",text:"Pick a guided program, or ask Ella for help with a goal that matters to you."},
   {Icon:CalendarCheck,title:"Show up daily",text:"Short lessons, daily check-ins and a private journal keep you moving, one day at a time."},
   {Icon:HeartHandshake,title:"Get personal guidance",text:"Ella reviews your goal, builds an action plan with you and meets you online or in person."},
 ];
 const faqs=[
-  {Icon:Wallet,q:"How do I pay?",a:"With MTN or Airtel Mobile Money. Send the amount to the number shown at checkout, then enter your transaction ID. Ella confirms the payment and lets you know."},
+  {Icon:Wallet,q:"How do I pay?",a:"With MTN or Airtel Mobile Money. Send the amount to the number shown, then enter the number and name you paid with. Ella checks the payment and lets you know. For shop orders you can also pay cash on delivery."},
   {Icon:Clock,q:"How do consultations work?",a:"Tell Ella about your goal and how you'd like to meet: written guidance, online, in person or flexible. She reviews it, replies privately and proposes a time that suits you."},
   {Icon:Lock,q:"Is my journal private?",a:"Yes. Your journal entries are for you alone. Ella only sees an entry if you choose to share it with her."},
   {Icon:Smartphone,q:"Do I need to download an app?",a:"No. Ella works in your browser. You can also add it to your home screen to open it like an app and get reminders."},
@@ -22,17 +28,24 @@ async function featuredPrograms(){try{return await db()`select id,title,descript
 
 export default async function Home(){
   const [{coach,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
-  return <div className="ella-home ui-page mx-auto max-w-6xl space-y-9 px-4 pb-4 pt-3 md:px-8">
-  <section className="home-hero">
-    <Image src="/course-art/6.webp" alt="" fill priority unoptimized className="object-cover"/><Sparkles className="hero-sparks" aria-hidden/><div className="home-hero-copy">
-      <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-white/85">Life coaching · Programs · Community</p>
-      <h1 className="font-display text-[42px] leading-[1.02] md:text-7xl">Become what<br/>you <em>imagine.</em></h1>
-      <p className="max-w-md text-[15px] leading-relaxed text-white/85">Guided programs, personal coaching and gentle accountability for the life you are growing into.</p>
+  return <div className="ella-home ui-page mx-auto max-w-6xl space-y-12 px-4 pb-4 pt-3 md:px-8">
+  <section className="lh">
+    <div className="lh-media"><Image src="/photos/terrace.webp" alt="" fill priority unoptimized/></div>
+    <img src="/photos/coffee.webp" alt="" className="lh-float lh-float-a"/><img src="/photos/notes.webp" alt="" className="lh-float lh-float-b"/>
+    <div className="lh-copy">
+      <p className="ui-eyebrow">Life coaching · Programs · Community</p>
+      <h1 className="font-display">Become what you <em>imagine.</em></h1>
+      <p className="lh-text">Guided programs, personal coaching and gentle accountability for the life you are growing into.</p>
       <div className="flex flex-wrap gap-2 pt-1"><Link href="/programs" className="home-cta">Start a program <ArrowRight size={17}/></Link><Link href="/customer/consultations/new" className="home-cta-ghost">Talk to Ella</Link></div>
     </div>
   </section>
 
-  <nav aria-label="Quick links" className="!mt-5 grid grid-cols-4 gap-2.5">{shortcuts.map(({label,href,Icon})=><Link key={href} href={href} className="home-tile pressable"><span className="ui-icon"><Icon size={20}/></span><span>{label}</span></Link>)}</nav>
+  <nav aria-label="Where to begin" className="doors">{doors.map(d=><Link key={d.href} href={d.href} className="door pressable"><img src={`/photos/${d.photo}.webp`} alt="" style={{objectPosition:d.focus}}/><span className="door-copy"><strong className="font-display">{d.title}</strong><span>{d.text}</span></span></Link>)}</nav>
+
+  <section className="duo">
+    <img src="/photos/writing.webp" alt="" loading="lazy"/>
+    <div className="duo-copy"><p className="ui-eyebrow">Why Ella</p><blockquote className="font-display">The life you desire deserves your <em>attention, intention</em> and <em>effort.</em></blockquote><p>Discovering personal development for the first time, trying to be more consistent, or simply looking for a fresh start: you have a place here.</p><Link href="/about" className="ui-link">About Ella <ArrowRight size={16}/></Link></div>
+  </section>
 
   {coach&&<section className="coach-card">
     {coach.has_photo?<img src={"/api/site/coach-photo?v="+coach.v} alt={coach.coach_name} className="coach-photo"/>:<span className="coach-photo coach-photo-blank font-display">{String(coach.coach_name).charAt(0)}</span>}
@@ -68,11 +81,9 @@ export default async function Home(){
     <div className="ui-list">{faqs.map(({Icon,q,a})=><details key={q} className="faq"><summary className="ui-row"><span className="ui-icon"><Icon size={19}/></span><strong className="flex-1 text-[15px] font-semibold">{q}</strong><ChevronRight size={17} className="faq-chev text-[#A08A85]"/></summary><p className="px-4 pb-4 pl-[66px] text-[14.5px] leading-relaxed text-[#785c58]">{a}</p></details>)}</div>
   </section>
 
-  <section className="home-promo">
-    <span className="ui-icon !bg-white/15 !text-white"><Sparkles size={20}/></span>
-    <h2 className="font-display text-[30px] leading-tight">Your space for <em>becoming.</em></h2>
-    <p className="max-w-xl text-[15px] text-white/85">Create your free account to join programs, keep a private journal, check in daily and talk to Ella.</p>
-    <div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17}/></Link><Link href="/install" className="home-cta-ghost">Add to home screen</Link></div>
+  <section className="photo-promo">
+    <img src="/photos/terrace.webp" alt="" loading="lazy"/>
+    <div><h2 className="font-display">Your space for <em>becoming.</em></h2><p>Create your free account to join programs, keep a private journal, check in daily and talk to Ella.</p><div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17}/></Link><Link href="/install" className="home-cta-ghost">Add to home screen</Link></div></div>
   </section>
+  <SiteFooter/>
 </div>}
-
