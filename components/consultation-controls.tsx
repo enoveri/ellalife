@@ -30,10 +30,6 @@ export function ConsultationDesk({
   children: ReactNode[];
   initial?: number;
 }) {
-  useEffect(() => {
-    const brief = document.querySelector<HTMLDetailsElement>(".cs-brief");
-    if (brief && matchMedia("(min-width:781px)").matches) brief.open = true;
-  }, [scope]);
   const [tab, select] = useState(initial),
     [toast, show] = useState("");
   useEffect(() => {
@@ -42,11 +38,17 @@ export function ConsultationDesk({
       select(i < 0 ? initial : i);
     };
     sync();
-    window.addEventListener("hashchange", sync);
+    // A link above the tabs opens a tab that may be below the screen.
+    const jump = () => {
+      sync();
+      // Wait for the new tab, which can make the page longer.
+      setTimeout(() => document.querySelector(".cs-tabs")?.scrollIntoView({ block: "start" }), 60);
+    };
+    window.addEventListener("hashchange", jump);
     const saved = (e: Event) => show((e as CustomEvent).detail);
     window.addEventListener("ella-saved", saved);
     return () => {
-      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("hashchange", jump);
       window.removeEventListener("ella-saved", saved);
     };
   }, [initial]);

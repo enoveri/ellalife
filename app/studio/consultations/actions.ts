@@ -134,6 +134,7 @@ export async function proposeMeeting(f: FormData) {
         u.id,
         "member",
         "Ella proposed a consultation appointment",
+        appointment,
       );
     });
   if (!r.length)
@@ -163,6 +164,7 @@ export async function manageMeeting(f: FormData) {
         u.id,
         "member",
         "Consultation appointment " + status.toLowerCase(),
+        appointment,
       );
     });
   }

@@ -24,13 +24,13 @@ import { PaymentPanel } from "@/components/payment-panel";
 import { AddToCalendar, JoinLink } from "@/components/add-to-calendar";
 import { appointmentEvent, httpsOnly } from "@/lib/calendar";
 import { latestPayment, ugx } from "@/lib/payments";
+import { meetingTime } from "@/lib/consultation-about";
 import {
   ArrowLeft,
   CheckCircle2,
   CalendarDays,
   LockKeyhole,
-  MessageCircle,
-  Target,
+  Phone,
   UserRound,
   ClipboardList,
 } from "lucide-react";
@@ -69,6 +69,29 @@ export async function ConsultationWorkspace({
       !["Completed", "Cancelled"].includes(m.status) &&
       new Date(m.ends_at).getTime() > Date.now(),
   );
+  // A meeting whose time went by without an answer, or without being marked completed.
+  const missed =
+    live || closed
+      ? undefined
+      : meetings.findLast(
+          (m) =>
+            !["Completed", "Cancelled"].includes(m.status) &&
+            (admin || m.status !== "Confirmed"),
+        );
+  const day = (x: unknown) =>
+    new Date(String(x)).toLocaleDateString("en-GB", {
+      timeZone: "Africa/Kampala",
+      dateStyle: "long",
+    });
+  const more =
+    c.barriers ||
+    c.goal_next_action ||
+    c.goal_target_date ||
+    c.context.length > 260 ||
+    c.desired_support.length > 260;
+  const name = c.display_name || "Ella member",
+    first = c.display_name ? name.trim().split(/\s+/)[0] : "this member",
+    phone = String(c.phone || "").replace(/[^\d+]/g, "");
   return (
     <section className="cs-shell">
       <Link
@@ -82,17 +105,22 @@ export async function ConsultationWorkspace({
         <p className="cs-kicker">
           <LockKeyhole size={13} /> {c.category} · #{c.round_no}
         </p>
-        <h1>{c.goal_title}</h1>
-        <p>
-          {admin
-            ? c.display_name || "Ella member"
-            : c.advisor || "Ella coaching team"}{" "}
-          · {c.preferred_format}
-        </p>
+        {admin ? (
+          <>
+            <h1>{name}</h1>
+            <p className="cs-topic">{c.goal_title}</p>
+          </>
+        ) : (
+          <>
+            <h1>{c.goal_title}</h1>
+            <p>With {c.advisor || "Ella’s coaching team"}</p>
+          </>
+        )}
         <div className="cs-pills">
           <a href="#details">
             <span>{c.status}</span>
           </a>
+          <span>{c.preferred_format}</span>
           <span>
             {steps.length
               ? done + " / " + steps.length + " steps"
@@ -105,12 +133,80 @@ export async function ConsultationWorkspace({
           )}
         </div>
       </CaseHero>
+      {live && (
+        <a href="#sessions" className="cs-next">
+          <CalendarDays size={17} />
+          <span>
+            <strong>{live.status}</strong>
+            {meetingTime(live.starts_at, live.ends_at)} · {live.venue}
+          </span>
+          <ArrowUpRight size={15} />
+        </a>
+      )}
+      {missed && (
+        <a href="#sessions" className="cs-next">
+          <CalendarDays size={17} />
+          <span>
+            <strong>
+              {missed.status === "Confirmed"
+                ? "Did this meeting happen? Mark it completed"
+                : admin
+                  ? "Passed without an answer. Suggest a new time"
+                  : "This time has passed. See your options"}
+            </strong>
+            {meetingTime(missed.starts_at, missed.ends_at)} · {missed.venue}
+          </span>
+          <ArrowUpRight size={15} />
+        </a>
+      )}
+      <section className="cs-reason" aria-labelledby="reason">
+        <h2 id="reason">{admin ? "Why " + first + " asked" : "What you shared"}</h2>
+        <p className="cs-why">{c.context}</p>
+        <h3>{admin ? "What would help" : "The support you asked for"}</h3>
+        <p className="cs-why">{c.desired_support}</p>
+        {more && (
+          <details>
+            <summary>{admin ? "Everything " + first + " shared" : "Show everything"}</summary>
+            <dl>
+              {c.barriers && (
+                <div>
+                  <dt>What gets in the way</dt>
+                  <dd>{c.barriers}</dd>
+                </div>
+              )}
+              {c.goal_next_action && (
+                <div>
+                  <dt>Original next action</dt>
+                  <dd>{c.goal_next_action}</dd>
+                </div>
+              )}
+              {c.goal_target_date && (
+                <div>
+                  <dt>Target date</dt>
+                  <dd>{day(c.goal_target_date)}</dd>
+                </div>
+              )}
+            </dl>
+          </details>
+        )}
+      </section>
       <div className="cs-links">
         {admin ? (
-          <a href="#details">
-            <UserRound size={15} />
-            {c.assigned_to ? "Manage case" : "Take consultation"}
-          </a>
+          <>
+            <Link href={"/studio/clients/" + c.user_id}>
+              <UserRound size={15} />
+              Profile
+            </Link>
+            {phone && (
+              <a href={"tel:" + phone}>
+                <Phone size={15} />
+                Call
+              </a>
+            )}
+            <a href="#details">
+              {c.assigned_to ? "Manage case" : "Take consultation"}
+            </a>
+          </>
         ) : (
           <Link href={"/customer/targets/" + c.goal_id}>Open target →</Link>
         )}
@@ -127,69 +223,7 @@ export async function ConsultationWorkspace({
             <a href="#sessions">Booking →</a>
           )}
       </div>
-      {live && (
-        <a href="#sessions" className="cs-next">
-          <CalendarDays size={17} />
-          {live.status} · {date(live.starts_at)} <ArrowUpRight size={15} />
-        </a>
-      )}
-      <div className="cs-layout">
-        <aside>
-          <details className="cs-brief">
-            <summary>
-              <Target size={19} /> Goal brief <span>View details</span>
-            </summary>
-            <div className={cbox}>
-              {admin && (
-                <div className="rounded-xl bg-[#FFF2EC] p-3 text-sm">
-                  <Link
-                    href={"/studio/clients/" + c.user_id}
-                    className="flex items-center gap-2 font-semibold underline"
-                  >
-                    <UserRound size={17} />
-                    {c.display_name || "Ella member"}
-                  </Link>
-                  <p>{c.phone || "Phone not supplied"}</p>
-                </div>
-              )}
-              <dl className="space-y-4 text-sm">
-                <div>
-                  <dt className="font-semibold">Why this matters</dt>
-                  <dd className="whitespace-pre-wrap break-words mt-1">
-                    {c.context}
-                  </dd>
-                </div>
-                {c.barriers && (
-                  <div>
-                    <dt className="font-semibold">Barriers</dt>
-                    <dd className="whitespace-pre-wrap break-words mt-1">
-                      {c.barriers}
-                    </dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="font-semibold">Support requested</dt>
-                  <dd className="whitespace-pre-wrap break-words mt-1">
-                    {c.desired_support}
-                  </dd>
-                </div>
-                {c.goal_next_action && (
-                  <div>
-                    <dt className="font-semibold">Original next action</dt>
-                    <dd>{c.goal_next_action}</dd>
-                  </div>
-                )}
-                {c.goal_target_date && (
-                  <div>
-                    <dt className="font-semibold">Target date</dt>
-                    <dd>{String(c.goal_target_date).slice(0, 10)}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          </details>
-        </aside>
-        <div className="cs-main">
+      <div className="cs-main">
           <ConsultationDesk
             key={id}
             scope={userId + ":" + id}
@@ -719,7 +753,6 @@ export async function ConsultationWorkspace({
               </p>
             </div>
           </ConsultationDesk>
-        </div>
       </div>
     </section>
   );

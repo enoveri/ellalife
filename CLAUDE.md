@@ -59,6 +59,7 @@ driver), Neon Auth, Resend for email, web push.
 | Question notes scattered on the home page | `lib/notes.ts` (random looks), `components/floating-notes.tsx` (finds places over the finished page) |
 | About page and shared home page wording | `lib/about.ts` (originals), edited at `/studio/website/about` |
 | Notifications (in-app, email, push) | `lib/notification-deliver.ts` |
+| Meeting details in consultation emails | `lib/consultation-about.ts` (pass the appointment to `notice()`) |
 | Programme content and alerts | `lib/curriculum.ts`, `lib/course-*.ts` |
 | Email sequences | `lib/email-series.ts` |
 | Calendar feeds and Google Calendar | `lib/calendar.ts`, `lib/google-*.ts` |

@@ -40,38 +40,39 @@ export async function GET(req: NextRequest) {
 
   // 2. Confirmed consultation appointments starting soon -> the member and the assigned coach.
   const appointments = await s`with due as (
-      select a.id, a.consultation_id, a.starts_at, a.venue, c.user_id, c.assigned_to, c.goal_title
-      from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id
+      select a.id, a.consultation_id, a.starts_at, a.venue, c.user_id, c.assigned_to, c.goal_title, coalesce(p.display_name, 'an Ella member') as member
+      from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id left join ella.profiles p on p.user_id = c.user_id
       where a.status = 'Confirmed' and c.status <> 'Closed' and a.starts_at > now() and a.starts_at <= now() + ${SOON}::interval),
     targets as (
-      select id, user_id as uid, '/customer/consultations/' || consultation_id as path, starts_at, venue, goal_title from due
+      select id, user_id as uid, '/customer/consultations/' || consultation_id as path, starts_at, venue, goal_title, null as member from due
       union
-      select id, assigned_to, '/studio/consultations/' || consultation_id, starts_at, venue, goal_title from due where assigned_to is not null),
+      select id, assigned_to, '/studio/consultations/' || consultation_id, starts_at, venue, goal_title, member from due where assigned_to is not null),
     logged as (
       insert into ella.reminder_log (kind, ref, user_id)
       select 'appointment-soon', t.id::text, t.uid from targets t where ella.user_exists(t.uid)
       on conflict do nothing returning ref, user_id)
-    insert into ella.community_notifications (user_id, title, body, action_path)
-    select l.user_id, 'Consultation starting soon',
+    insert into ella.community_notifications (user_id, title, body, action_path, appointment_id)
+    select l.user_id, coalesce('Meeting with ' || left(t.member, 60) || ' starting soon', 'Consultation starting soon'),
       case when (t.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date then 'Today at ' else 'Tomorrow at ' end || to_char(t.starts_at at time zone 'Africa/Kampala', 'HH24:MI') || ' (EAT) · ' || t.venue || ' · ' || t.goal_title,
-      t.path
+      t.path, t.id
     from logged l join targets t on t.id::text = l.ref and t.uid = l.user_id
     returning id`;
 
   // Meetings whose time has passed but still need Ella: never agreed, or not marked completed. Once each.
   const passed = await s`with due as (
-      select a.id::text as ref, a.consultation_id, a.status, c.goal_title, r.user_id as uid
-      from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id
+      select a.id::text as ref, a.id, a.consultation_id, a.status, r.user_id as uid, left(coalesce(p.display_name, 'an Ella member'), 60) as member,
+        to_char(a.starts_at at time zone 'Africa/Kampala', 'Dy FMDD Mon, HH24:MI') || ' EAT' as at
+      from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id left join ella.profiles p on p.user_id = c.user_id
       cross join ella.consultation_admin_recipients() r
       where a.status in ('Proposed', 'Reschedule requested', 'Confirmed') and c.status <> 'Closed'
         and a.ends_at < now() and a.ends_at > now() - interval '30 days'),
     logged as (
       insert into ella.reminder_log (kind, ref, user_id) select 'appointment-passed', ref, uid from due
       on conflict do nothing returning ref, user_id)
-    insert into ella.community_notifications (user_id, title, body, action_path)
-    select l.user_id, case when d.status = 'Confirmed' then 'Did this session happen?' else 'A meeting time passed without an answer' end,
-      d.goal_title || case when d.status = 'Confirmed' then ': mark it completed so the member can take the next step.' else ': suggest a new time to the member.' end,
-      '/studio/consultations/' || d.consultation_id
+    insert into ella.community_notifications (user_id, title, body, action_path, appointment_id)
+    select l.user_id, case when d.status = 'Confirmed' then 'Did your meeting with ' || d.member || ' happen?' else 'Meeting time with ' || d.member || ' passed without an answer' end,
+      case when d.status = 'Confirmed' then 'It was booked for ' || d.at || '. Mark it completed so they can take the next step.' else 'The time you suggested was ' || d.at || '. Suggest a new one.' end,
+      '/studio/consultations/' || d.consultation_id, d.id
     from logged l join due d on d.ref = l.ref and d.uid = l.user_id
     returning id`;
 

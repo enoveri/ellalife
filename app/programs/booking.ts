@@ -86,8 +86,8 @@ export async function book(f: FormData) {
  insert into ella.consultation_appointments(consultation_id,starts_at,ends_at,venue,meeting_url,status,target_booking)
  select c.id,s.starts_at,s.ends_at,s.venue,s.meeting_url,'Confirmed',true from consult c cross join claimed s returning *
  ), alerts as (
- insert into ella.community_notifications(user_id,title,body,action_path)
- select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
+ insert into ella.community_notifications(user_id,title,body,action_path,appointment_id)
+ select v.uid,'One-on-one confirmed', case when v.path like '/studio/%' then coalesce((select display_name from ella.profiles where user_id=c.user_id),'Ella member')||' · ' else '' end||'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text,a.id
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
  ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`,
             s`select 1/count(*) from ella.consultation_appointments where consultation_id=${uuid(consultation)}::uuid and status='Confirmed' and starts_at>now()`,
@@ -109,8 +109,8 @@ export async function book(f: FormData) {
  insert into ella.consultation_appointments(consultation_id,starts_at,ends_at,venue,meeting_url,status)
  select c.id,s.starts_at,s.ends_at,s.venue,s.meeting_url,'Confirmed' from consult c cross join claimed s returning *
  ), alerts as (
- insert into ella.community_notifications(user_id,title,body,action_path)
- select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
+ insert into ella.community_notifications(user_id,title,body,action_path,appointment_id)
+ select v.uid,'One-on-one confirmed', case when v.path like '/studio/%' then coalesce((select display_name from ella.profiles where user_id=c.user_id),'Ella member')||' · ' else '' end||'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text,a.id
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
  ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`;
     if (!saved) {
