@@ -1,5 +1,5 @@
 import Link from "next/link";
-const links = [["About", "/about"], ["Programs", "/programs"], ["Shop", "/shop"], ["Blog", "/blog"], ["Letters", "/letters"]];
+const links = [["About", "/about"], ["Programs", "/programs"], ["Shop", "/shop"], ["Blog", "/blog"], ["Letters", "/letters"], ["Terms", "/terms"], ["Privacy", "/privacy"]];
 export function SiteFooter() {
   return (
     <footer className="site-footer">

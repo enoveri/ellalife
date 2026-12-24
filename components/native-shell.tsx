@@ -35,10 +35,10 @@ function Avatar({me,on}:{me:Me;on:boolean}){const [broken,setBroken]=useState(fa
 export function NativeShell({children}:{children:React.ReactNode}){
   const path=usePathname(),router=useRouter(),[open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),[me,setMe]=useState<Me|null>(null);const unread=me?.unread||0;
   const auth=path==="/auth"||path.startsWith("/auth/"),studio=path.startsWith("/studio"),customer=path.startsWith("/customer");
-  const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/install"||path==="/notifications"||/^\/customer\/.+/.test(path);
+  const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/install"||path==="/notifications"||path==="/terms"||path==="/privacy"||/^\/customer\/.+/.test(path);
   const active=(url:string)=>url==="/"?path==="/":url==="/account"?path.startsWith("/account")||customer:path.startsWith(url);
   const current=tabs.findIndex(t=>active(t.url));
-  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":tabs[current]?.label||"Ella";
+  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":path==="/terms"?"Terms":path==="/privacy"?"Privacy":tabs[current]?.label||"Ella";
 
   useEffect(()=>{setOpen(false)},[path]);
   useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[path]);
@@ -55,7 +55,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
   if(studio)return <main className="native-studio" id="ella-main">{children}</main>;
 
   const onTab=(url:string,i:number)=>(e:React.MouseEvent)=>{tick();if(i===current&&path===url){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"});}};
-  return <div className="native-app" data-public={/^\/($|about|blog|programs|shop|letters|install|story)/.test(path)||undefined}>
+  return <div className="native-app" data-public={/^\/($|about|blog|programs|shop|letters|install|story|terms|privacy)/.test(path)||undefined}>
     <a href="#ella-main" className="sr-only focus:not-sr-only">Skip to content</a>
     <header className="native-header" data-scrolled={scrolled||undefined}>
       <div className="native-header-inner">
