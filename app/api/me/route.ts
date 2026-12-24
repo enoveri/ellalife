@@ -10,6 +10,7 @@ export async function GET(){
   const {data}=await auth.getSession().catch(()=>({data:null}));
   const u=data?.user;
   if(!u)return NextResponse.json({signedIn:false},{headers});
+  await auth.extend();
   const s=db();
   const [r,p,photo]=await Promise.all([
     s`select count(*)::int as n from ella.community_notifications where user_id=${u.id}::uuid and read_at is null`,

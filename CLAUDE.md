@@ -68,6 +68,8 @@ the old demo at `/studio/workspace` is browser-local, and new work should use Ne
 - Always read the session through `auth` in `lib/auth/server.ts`. Next.js doesn't let a page change
   cookies while rendering, so that file skips cookie changes there. Calling the auth library directly
   brings back a crash whenever a session is renewed or has expired.
+- Active members stay signed in because `auth.protect` (in `proxy.ts`) and `auth.extend` (in `/api/me`)
+  give the sign-in cookie another 7 days. Keep both; Studio never calls `/api/me`.
 - For every query on member data, filter by the signed-in user's ID. The database role can read all rows.
 
 ## Database

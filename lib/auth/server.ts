@@ -1,7 +1,8 @@
 import "server-only";
 import {createNeonAuth} from "@neon/auth/next/server";
-import {createAuthServer,extractNeonAuthCookies} from "@neon/auth/server";
+import {createAuthServer,extractNeonAuthCookies,NEON_AUTH_SESSION_COOKIE_NAME,NEON_AUTH_SESSION_DATA_COOKIE_NAME,serializeSetCookie} from "@neon/auth/server";
 import {cookies,headers} from "next/headers";
+import type {NextRequest} from "next/server";
 
 const baseUrl=process.env.NEON_AUTH_BASE_URL!,secret=process.env.NEON_AUTH_COOKIE_SECRET!,sessionDataTtl=60;
 const neonAuth=createNeonAuth({baseUrl,cookies:{secret,sessionDataTtl}});
@@ -20,4 +21,29 @@ const reader=createAuthServer({baseUrl,cookieSecret:secret,sessionDataTtl,contex
   };
 }});
 
-export const auth={getSession:reader.getSession,handler:neonAuth.handler,middleware:neonAuth.middleware};
+// Neon Auth ends a sign-in after 7 days without use and extends it as members use the app, but the
+// extended date often never reaches the browser, whose cookie then expires while the sign-in is still
+// good. So whenever a sign-in has just been checked, its cookie is given another 7 days.
+// This only changes how long the browser keeps it: Neon Auth still decides whether it is valid.
+const keep={path:"/",maxAge:7*24*60*60,httpOnly:true,secure:true,sameSite:"lax"} as const;
+
+/** Protects a page (see proxy.ts) and keeps active members signed in. */
+const guard=neonAuth.middleware({loginUrl:"/auth"});
+async function protect(request:NextRequest){
+  const response=await guard(request);
+  const token=request.cookies.get(NEON_AUTH_SESSION_COOKIE_NAME)?.value;
+  const set=response.headers.getSetCookie();
+  // The library saves fresh session data (at most once a minute) only after checking with Neon Auth.
+  const checked=set.some(c=>c.startsWith(NEON_AUTH_SESSION_DATA_COOKIE_NAME+"=")&&!c.startsWith(NEON_AUTH_SESSION_DATA_COOKIE_NAME+"=;"));
+  const handled=set.some(c=>c.startsWith(NEON_AUTH_SESSION_COOKIE_NAME+"="));
+  if(token&&checked&&!handled&&!response.headers.has("location"))response.headers.append("Set-Cookie",serializeSetCookie({name:NEON_AUTH_SESSION_COOKIE_NAME,value:token,...keep}));
+  return response;
+}
+
+/** The same for a route handler. Call it only once getSession() has returned a user. */
+async function extend(){
+  const jar=await cookies(),token=jar.get(NEON_AUTH_SESSION_COOKIE_NAME)?.value;
+  if(token)jar.set(NEON_AUTH_SESSION_COOKIE_NAME,token,keep);
+}
+
+export const auth={getSession:reader.getSession,handler:neonAuth.handler,protect,extend};
