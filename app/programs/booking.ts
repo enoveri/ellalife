@@ -15,7 +15,7 @@ export async function availability(program: string, consultation?: string) {
   if (consultation) {
     if (
       !(
-        await db()`select 1 from ella.target_summary g where g.case_id=${uuid(consultation)}::uuid and g.user_id=${user.id}::uuid and g.completed_at is null and not g.can_request and g.meeting is null and g.preferred_format<>'Written guidance' and (g.fee_ugx is null or g.payment='Confirmed')`
+        await db()`select 1 from ella.target_summary g where g.case_id=${uuid(consultation)}::uuid and g.user_id=${user.id}::uuid and g.completed_at is null and not g.can_request and (g.meeting is null or g.meeting='Reschedule requested') and g.preferred_format<>'Written guidance' and (g.fee_ugx is null or g.payment='Confirmed')`
       ).length
     )
       throw Error("Unavailable");
@@ -60,8 +60,19 @@ export async function book(f: FormData) {
     if (!(await syncGoogle(true)))
       return { error: "Calendar unavailable. Please try again shortly." };
     // Claim the interval and create the plan, appointment and inbox notices in one database statement.
+    // A meeting the member asked to move is replaced: it is cancelled, its time reopens, and if the
+    // new time turns out to be taken the last query fails and everything stays as it was.
+    const s = db();
     const [saved] = consultation
-      ? await db()`with claimed as (
+      ? (
+          await s.transaction([
+            s`with old as (
+ update ella.consultation_appointments a set status='Cancelled' from ella.goal_consultations c
+ where c.id=a.consultation_id and c.id=${uuid(consultation)}::uuid and c.user_id=${user.id}::uuid and a.status='Reschedule requested'
+ returning a.*,c.assigned_to
+ ) insert into ella.coaching_slots(owner_id,starts_at,ends_at,venue,meeting_url)
+ select assigned_to,starts_at,ends_at,venue,meeting_url from old where target_booking and assigned_to is not null and starts_at>now() on conflict do nothing`,
+            s`with claimed as (
  delete from ella.coaching_slots s using ella.target_summary g
  where g.case_id=${uuid(consultation)}::uuid and g.user_id=${user.id}::uuid and g.completed_at is null and not g.can_request and g.meeting is null and g.preferred_format<>'Written guidance' and (g.fee_ugx is null or g.payment='Confirmed')
  and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
@@ -78,8 +89,11 @@ export async function book(f: FormData) {
  insert into ella.community_notifications(user_id,title,body,action_path)
  select v.uid,'One-on-one confirmed', 'Session booked for '||to_char(a.starts_at at time zone 'Africa/Kampala','DD Mon YYYY HH24:MI')||' EAT. Open your consultation for details.',v.path||c.id::text
  from appointment a join consult c on c.id=a.consultation_id cross join lateral (values (c.user_id,'/customer/consultations/'),(c.assigned_to,'/studio/consultations/')) as v(uid,path) returning id
- ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`
-      : await db()`with claimed as (
+ ) select consultation_id,(select json_agg(id) from alerts) as notices from appointment`,
+            s`select 1/count(*) from ella.consultation_appointments where consultation_id=${uuid(consultation)}::uuid and status='Confirmed' and starts_at>now()`,
+          ])
+        )[1]
+      : await s`with claimed as (
  delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e,ella.consultation_pricing rate
  where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
  and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
@@ -127,7 +141,7 @@ export async function book(f: FormData) {
       revalidatePath(p);
     return { id: String(saved.consultation_id) };
   } catch (e) {
-    if (["23P01", "23505"].includes((e as { code: string }).code))
+    if (["23P01", "23505", "22012"].includes((e as { code: string }).code))
       return conflict;
     throw e;
   }

@@ -39,7 +39,7 @@ export async function updateStatus(f: FormData) {
   if (!statuses.includes(status)) return "Check the fields and try again.";
   const s = db();
   const r =
-    await s`with changed as(update ella.goal_consultations set status=${status},closed_at=case when ${status}='Closed' then now() else null end,updated_at=now(),assigned_to=coalesce(assigned_to,${u.id}::uuid) where id=${id}::uuid and status<>${status} returning id) insert into ella.consultation_messages(consultation_id,author_id,author_role,kind,body) select id,${u.id}::uuid,'Ella','Status',${"Consultation status updated: " + status} from changed returning id`;
+    await s`with changed as(update ella.goal_consultations set status=${status},closed_at=case when ${status}='Closed' then now() else null end,updated_at=now(),assigned_to=coalesce(assigned_to,${u.id}::uuid) where id=${id}::uuid and status<>${status} returning id), meetings as(update ella.consultation_appointments a set status=case when a.status='Confirmed' and a.starts_at<=now() then 'Completed' else 'Cancelled' end from changed c where ${status}='Closed' and a.consultation_id=c.id and a.status not in ('Cancelled','Completed') returning a.status) insert into ella.consultation_messages(consultation_id,author_id,author_role,kind,body) select id,${u.id}::uuid,'Ella','Status',${"Consultation status updated: " + status}||case when exists(select 1 from meetings where status='Cancelled') then '. The appointment was cancelled.' else '' end from changed returning id`;
   if (r.length)
     after(async () => {
       await notice(id, u.id, "member", "Consultation status updated");
@@ -110,16 +110,23 @@ export async function proposeMeeting(f: FormData) {
     return "Choose a future time in Kampala.";
   if (!(await syncGoogle(true)))
     return "Calendar unavailable. Please try again.";
-  const s = db();
-  const r =
-    await s`with added as(insert into ella.consultation_appointments(consultation_id,starts_at,ends_at,venue,meeting_url) select id,${start.toISOString()}::timestamptz,${start.toISOString()}::timestamptz+${minutes}*interval '1 minute',${venue},${url} from ella.goal_consultations where id=${id}::uuid and status<>'Closed' and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<${start.toISOString()}::timestamptz+${minutes}*interval '1 minute' and a.ends_at>${start.toISOString()}::timestamptz) and ella.google_clear(${start.toISOString()}::timestamptz,${start.toISOString()}::timestamptz+${minutes}*interval '1 minute') returning consultation_id) update ella.goal_consultations c set updated_at=now(),assigned_to=coalesce(assigned_to,${u.id}::uuid) from added a where c.id=a.consultation_id returning c.id`.catch(
-      (e) => {
-        if (e.code === "23P01") return [];
-        throw e;
-      },
-    );
-  if (!r.length)
-    return "Time unavailable or consultation closed. Check the calendar.";
+  const s = db(),
+    appointment = crypto.randomUUID(),
+    from = start.toISOString(),
+    to = new Date(start.valueOf() + minutes * 60000).toISOString();
+  // The new time replaces one still waiting for an answer. If it can't be saved, the last query fails and nothing changes.
+  let r: Record<string, unknown>[];
+  try {
+    [, r] = await s.transaction([
+      s`update ella.consultation_appointments set status='Cancelled' where consultation_id=${id}::uuid and status in ('Proposed','Reschedule requested')`,
+      s`with added as(insert into ella.consultation_appointments(id,consultation_id,starts_at,ends_at,venue,meeting_url) select ${appointment}::uuid,id,${from}::timestamptz,${to}::timestamptz,${venue},${url} from ella.goal_consultations where id=${id}::uuid and status<>'Closed' and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<${to}::timestamptz and a.ends_at>${from}::timestamptz) and ella.google_clear(${from}::timestamptz,${to}::timestamptz) returning consultation_id) update ella.goal_consultations c set updated_at=now(),assigned_to=coalesce(assigned_to,${u.id}::uuid) from added a where c.id=a.consultation_id returning c.id`,
+      s`select 1/count(*) from ella.consultation_appointments where id=${appointment}::uuid`,
+    ]);
+  } catch (e) {
+    if (["23P01", "22012"].includes((e as { code: string }).code))
+      return "Time unavailable or consultation closed. Check the calendar.";
+    throw e;
+  }
   if (r.length)
     after(async () => {
       await notice(
@@ -138,7 +145,9 @@ export async function manageMeeting(f: FormData) {
   const u = await requireAdmin(),
     id = uuid(f.get("consultation")),
     appointment = uuid(f.get("appointment")),
-    status = field(f, "status", 40);
+    choice = field(f, "status", 40),
+    reopen = choice === "Reopen",
+    status = reopen ? "Cancelled" : choice;
   if (!["Cancelled", "Completed"].includes(status))
     return "Check the fields and try again.";
   const s = db();
@@ -146,6 +155,8 @@ export async function manageMeeting(f: FormData) {
     await s`update ella.consultation_appointments a set status=${status} from ella.goal_consultations c where c.id=a.consultation_id and c.id=${id}::uuid and a.id=${appointment}::uuid and a.status not in ('Cancelled','Completed') and (${status}='Cancelled' or (a.status='Confirmed' and a.starts_at<=now())) returning a.id`;
   if (r.length) {
     await s`update ella.goal_consultations set updated_at=now() where id=${id}::uuid`;
+    if (reopen)
+      await s`insert into ella.coaching_slots(owner_id,starts_at,ends_at,venue,meeting_url) select ${u.id}::uuid,starts_at,ends_at,venue,meeting_url from ella.consultation_appointments where id=${appointment}::uuid and starts_at>now() on conflict do nothing`;
     after(async () => {
       await notice(
         id,

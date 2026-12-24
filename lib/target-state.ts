@@ -32,7 +32,11 @@ export function targetState(g: Row) {
       g.can_request ? ask : chat,
     );
   if (canBook(g))
-    return state(4, "Choose a time with Stella", root + "#booking");
+    return state(
+      4,
+      g.meeting ? "Choose another time" : "Choose a time with Stella",
+      root + "#booking",
+    );
   if (g.blocked || g.overdue)
     return state(
       5,
@@ -54,7 +58,7 @@ export function canBook(g: Row) {
     !!g.case_id &&
     !g.completed_at &&
     !g.can_request &&
-    !g.meeting &&
+    (!g.meeting || g.meeting === "Reschedule requested") &&
     g.preferred_format !== "Written guidance" &&
     (!g.fee_ugx || g.payment === "Confirmed")
   );

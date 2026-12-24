@@ -412,6 +412,20 @@ export async function ConsultationWorkspace({
                     className="border-t border-[#E8BAB9] pt-3 space-y-2 first-of-type:border-t-0 first-of-type:pt-0"
                   >
                     <strong className="text-sm">{m.status}</strong>
+                    {["Proposed", "Reschedule requested"].includes(m.status) &&
+                      (new Date(m.ends_at).getTime() < Date.now() ? (
+                        <p className="text-sm text-[#785c58]">
+                          {admin
+                            ? "This time passed without being agreed. Suggest a new one below."
+                            : "This time has passed. Send Ella a message to agree on a new one."}
+                        </p>
+                      ) : m.status === "Reschedule requested" ? (
+                        <p className="text-sm text-[#785c58]">
+                          {admin
+                            ? "The member asked for another time. Suggest one below, or wait for them to choose from your calendar."
+                            : "You asked for another time. Choose one from the calendar above, or wait for Ella to suggest one."}
+                        </p>
+                      ) : null)}
                     <p className="text-sm">
                       {date(m.starts_at)}
                       <br /> {m.venue}
@@ -500,6 +514,16 @@ export async function ConsultationWorkspace({
                           >
                             Cancel
                           </button>
+                          {m.status !== "Proposed" &&
+                            new Date(m.starts_at).valueOf() > Date.now() && (
+                              <button
+                                name="status"
+                                value="Reopen"
+                                className={secondary}
+                              >
+                                Cancel and offer this time to others
+                              </button>
+                            )}
                         </SaveForm>
                       )}
                   </article>

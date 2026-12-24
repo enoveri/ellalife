@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       on conflict do nothing returning ref, user_id)
     insert into ella.community_notifications (user_id, title, body, action_path)
     select l.user_id, 'Starting soon: ' || d.title,
-      'Today at ' || to_char(d.starts_at at time zone 'Africa/Kampala', 'HH24:MI') || ' (EAT) · ' || d.venue,
+      case when (d.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date then 'Today at ' else 'Tomorrow at ' end || to_char(d.starts_at at time zone 'Africa/Kampala', 'HH24:MI') || ' (EAT) · ' || d.venue,
       '/programs/' || d.program_id
     from logged l join due d on d.id::text = l.ref
     returning id`;
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
   const appointments = await s`with due as (
       select a.id, a.consultation_id, a.starts_at, a.venue, c.user_id, c.assigned_to, c.goal_title
       from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id
-      where a.status = 'Confirmed' and a.starts_at > now() and a.starts_at <= now() + ${SOON}::interval),
+      where a.status = 'Confirmed' and c.status <> 'Closed' and a.starts_at > now() and a.starts_at <= now() + ${SOON}::interval),
     targets as (
       select id, user_id as uid, '/customer/consultations/' || consultation_id as path, starts_at, venue, goal_title from due
       union
@@ -53,9 +53,26 @@ export async function GET(req: NextRequest) {
       on conflict do nothing returning ref, user_id)
     insert into ella.community_notifications (user_id, title, body, action_path)
     select l.user_id, 'Consultation starting soon',
-      'Today at ' || to_char(t.starts_at at time zone 'Africa/Kampala', 'HH24:MI') || ' (EAT) · ' || t.venue || ' · ' || t.goal_title,
+      case when (t.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date then 'Today at ' else 'Tomorrow at ' end || to_char(t.starts_at at time zone 'Africa/Kampala', 'HH24:MI') || ' (EAT) · ' || t.venue || ' · ' || t.goal_title,
       t.path
     from logged l join targets t on t.id::text = l.ref and t.uid = l.user_id
+    returning id`;
+
+  // Meetings whose time has passed but still need Ella: never agreed, or not marked completed. Once each.
+  const passed = await s`with due as (
+      select a.id::text as ref, a.consultation_id, a.status, c.goal_title, r.user_id as uid
+      from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id
+      cross join ella.consultation_admin_recipients() r
+      where a.status in ('Proposed', 'Reschedule requested', 'Confirmed') and c.status <> 'Closed'
+        and a.ends_at < now() and a.ends_at > now() - interval '30 days'),
+    logged as (
+      insert into ella.reminder_log (kind, ref, user_id) select 'appointment-passed', ref, uid from due
+      on conflict do nothing returning ref, user_id)
+    insert into ella.community_notifications (user_id, title, body, action_path)
+    select l.user_id, case when d.status = 'Confirmed' then 'Did this session happen?' else 'A meeting time passed without an answer' end,
+      d.goal_title || case when d.status = 'Confirmed' then ': mark it completed so the member can take the next step.' else ': suggest a new time to the member.' end,
+      '/studio/consultations/' || d.consultation_id
+    from logged l join due d on d.ref = l.ref and d.uid = l.user_id
     returning id`;
 
   // 3. Morning summary, once a day from 07:00 EAT, for anyone with something scheduled later today.
@@ -70,7 +87,7 @@ export async function GET(req: NextRequest) {
       select x.uid, a.starts_at
       from ella.consultation_appointments a join ella.goal_consultations c on c.id = a.consultation_id
       cross join lateral (values (c.user_id), (c.assigned_to)) x(uid)
-      where x.uid is not null and a.status = 'Confirmed' and a.starts_at > now()
+      where x.uid is not null and a.status = 'Confirmed' and c.status <> 'Closed' and a.starts_at > now()
         and (a.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date),
     agg as (
       select t.uid, count(*)::int as n, min(t.starts_at) as first
@@ -104,10 +121,10 @@ export async function GET(req: NextRequest) {
   // Keep the log small.
   await s`delete from ella.reminder_log where sent_at < now() - interval '45 days'`;
 
-  const ids = [...sessions, ...appointments, ...digest,...targets].map(r => String(r.id));
+  const ids = [...sessions, ...appointments, ...passed, ...digest,...targets].map(r => String(r.id));
   await deliverNotifications(ids, "Ella reminder");
   const [courses,sequences]=await Promise.all([courseAlerts(),processSeries().catch(()=>{console.error("Email series job failed");return {error:true}})]);
-  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sequences,targets:targets.length,sessions: sessions.length, appointments: appointments.length, digest: digest.length});
+  await s`insert into ella.alert_clock(last_run) values(now()) on conflict(singleton) do update set last_run=now()`;return NextResponse.json({courses,sequences,targets:targets.length,sessions: sessions.length, appointments: appointments.length, passed: passed.length, digest: digest.length});
 }
 
 
