@@ -3,6 +3,7 @@ import {createNeonAuth} from "@neon/auth/next/server";
 import {createAuthServer,extractNeonAuthCookies,NEON_AUTH_SESSION_COOKIE_NAME,NEON_AUTH_SESSION_DATA_COOKIE_NAME,serializeSetCookie} from "@neon/auth/server";
 import {cookies,headers} from "next/headers";
 import type {NextRequest} from "next/server";
+import {CONTINUE,NEXT_COOKIE,safeNext} from "@/lib/auth/next";
 
 const baseUrl=process.env.NEON_AUTH_BASE_URL!,secret=process.env.NEON_AUTH_COOKIE_SECRET!,sessionDataTtl=60;
 const neonAuth=createNeonAuth({baseUrl,cookies:{secret,sessionDataTtl}});
@@ -27,16 +28,28 @@ const reader=createAuthServer({baseUrl,cookieSecret:secret,sessionDataTtl,contex
 // This only changes how long the browser keeps it: Neon Auth still decides whether it is valid.
 const keep={path:"/",maxAge:7*24*60*60,httpOnly:true,secure:true,sameSite:"lax"} as const;
 
-/** Protects a page (see proxy.ts) and keeps active members signed in. */
 const guard=neonAuth.middleware({loginUrl:"/auth"});
+/** Protects a page (see proxy.ts) and keeps active members signed in. */
 async function protect(request:NextRequest){
   const response=await guard(request);
+  // Signed out: remember the page they asked for, so signing in continues there.
+  const location=response.headers.get("location");
+  if(location){
+    const to=new URL(location,request.url);
+    if(to.pathname==="/auth"){
+      const asked=request.nextUrl.pathname+request.nextUrl.search;
+      const next=safeNext(asked)||(request.nextUrl.pathname===CONTINUE?safeNext(request.cookies.get(NEXT_COOKIE)?.value):"");
+      to.search=next?"?next="+encodeURIComponent(next):"";
+      response.headers.set("location",to.href);
+    }
+    return response;
+  }
   const token=request.cookies.get(NEON_AUTH_SESSION_COOKIE_NAME)?.value;
   const set=response.headers.getSetCookie();
   // The library saves fresh session data (at most once a minute) only after checking with Neon Auth.
   const checked=set.some(c=>c.startsWith(NEON_AUTH_SESSION_DATA_COOKIE_NAME+"=")&&!c.startsWith(NEON_AUTH_SESSION_DATA_COOKIE_NAME+"=;"));
   const handled=set.some(c=>c.startsWith(NEON_AUTH_SESSION_COOKIE_NAME+"="));
-  if(token&&checked&&!handled&&!response.headers.has("location"))response.headers.append("Set-Cookie",serializeSetCookie({name:NEON_AUTH_SESSION_COOKIE_NAME,value:token,...keep}));
+  if(token&&checked&&!handled)response.headers.append("Set-Cookie",serializeSetCookie({name:NEON_AUTH_SESSION_COOKIE_NAME,value:token,...keep}));
   return response;
 }
 

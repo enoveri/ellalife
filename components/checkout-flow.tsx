@@ -82,7 +82,7 @@ export function CheckoutFlow({signedIn, networks, instructions, initial}: {signe
     <div className="space-y-3">
       <h2 className="font-display text-2xl">Sign in to order</h2>
       <p>Sign in so Ella can confirm your order and keep you updated on delivery. Your bag stays saved on this device.</p>
-      <Link href="/auth" className="ui-btn w-full">Sign in</Link>
+      <Link href="/auth?next=%2Fcheckout" className="ui-btn w-full">Sign in</Link>
     </div>
   ) : step === 0 ? (
     <form className="space-y-4" onSubmit={next}>

@@ -63,13 +63,17 @@ the old demo at `/studio/workspace` is browser-local, and new work should use Ne
 
 ## Sign-in rules
 
-- `proxy.ts` only protects `/customer` and `/studio`. Every page and server action must still check
+- `proxy.ts` only protects `/customer`, `/studio`, `/chats` and `/notifications`. Every page and server action must still check
   access itself: `member()` for members, `requireAdmin()` for Studio.
 - Always read the session through `auth` in `lib/auth/server.ts`. Next.js doesn't let a page change
   cookies while rendering, so that file skips cookie changes there. Calling the auth library directly
   brings back a crash whenever a session is renewed or has expired.
 - Active members stay signed in because `auth.protect` (in `proxy.ts`) and `auth.extend` (in `/api/me`)
   give the sign-in cookie another 7 days. Keep both; Studio never calls `/api/me`.
+- Email links open in a browser where people are often signed out, so the page they asked for is carried
+  through sign-in as `?next=` (`lib/auth/next.ts`) and every sign-in ends at `/customer/continue`. When
+  adding a private page outside `/customer` and `/studio`, add it to the matcher in `proxy.ts`; when
+  linking to sign-in from a public page, use `withNext("/auth", path)`.
 - For every query on member data, filter by the signed-in user's ID. The database role can read all rows.
 
 ## Database
