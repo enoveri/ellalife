@@ -1,5 +1,8 @@
 // Turns a question from the home page's floating notes into a ready-to-send guidance request.
-export const askHref = (question: string) => "/customer/consultations/new?ask=" + encodeURIComponent(question);
+/** Opens for everyone, signed in or not. */
+export const askHref = (question: string) => "/ask?q=" + encodeURIComponent(question);
+/** The same request on the member's own form, where it can be sent. */
+export const askMember = (question: string) => "/customer/consultations/new?ask=" + encodeURIComponent(question);
 
 const areas: [RegExp, string][] = [
   [/relationship|marriage|married|love|friend|family|partner|husband|wife|parent/i, "Relationships"],
