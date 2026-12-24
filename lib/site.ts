@@ -1,5 +1,6 @@
 import "server-only";
 import {db} from "@/lib/programs";
+import {mergeAbout} from "@/lib/about";
 
 const MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
 type Mime = (typeof MIMES)[number];
@@ -49,12 +50,12 @@ export async function siteContent() {
   try {
     const s = db();
     const [coach, posts, stories] = await Promise.all([
-      s`select coach_name, headline, bio, photo_data is not null as has_photo, extract(epoch from updated_at)::bigint as v from ella.site_profile where id`,
+      s`select coach_name, headline, bio, about, photo_data is not null as has_photo, story_data is not null as has_story_photo, extract(epoch from updated_at)::bigint as v from ella.site_profile where id`,
       s`select id, slug, title, excerpt, category, body, published_at, cover_data is not null as has_cover, extract(epoch from updated_at)::bigint as v from ella.blog_posts where published_at is not null and published_at <= now() order by published_at desc limit 3`,
       s`select id, name, context, quote from ella.testimonials where status='Approved' order by featured desc, created_at desc limit 8`,
     ]);
-    return {coach: coach[0]?.bio ? coach[0] : null, posts, stories};
+    return {coach: coach[0]?.bio ? coach[0] : null, about: mergeAbout(coach[0]?.about), storyPhoto: coach[0]?.has_story_photo ? "/api/site/story-photo?v=" + coach[0].v : null, posts, stories};
   } catch {
-    return {coach: null, posts: [], stories: []};
+    return {coach: null, about: mergeAbout(null), storyPhoto: null, posts: [], stories: []};
   }
 }

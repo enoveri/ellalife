@@ -1,0 +1,54 @@
+/**
+ * Words on the About page, some also on the home page. Ella changes them in Studio > Website > About page.
+ * These originals come from her welcome letters and from how the app works. *Stars* mark the rose italic words.
+ */
+export const ABOUT = {
+  title: "You can always *begin again.*",
+  intro: "Ella is a home for personal growth: a place to dream honestly, plan kindly and keep going.",
+  belief: "The life you desire deserves your *attention, intention* and *effort.*",
+  beliefText: "Whether you are discovering personal development for the first time, trying to become more consistent or simply looking for a fresh start, you have a place here.",
+  storyTitle: "The story of *Ella.*",
+  story: `Ella was created around that simple belief.
+
+Here we explore journaling, scripting, affirmations, vision boards, goal-setting, intentional routines and the everyday practices that support personal growth.
+
+But we do more than talk about these ideas. We learn how to put them into practice.
+
+> You do not need to have everything figured out. You only need to begin.`,
+  whyTitle: "Growth feels lighter when *someone walks with you.*",
+  why1Title: "Personal, never copy and paste",
+  why1Text: "Ella reads your goal herself, replies privately and builds the next steps with you.",
+  why2Title: "Small steps you can keep",
+  why2Text: "Short lessons and daily check-ins that fit around work, family and real life.",
+  why3Title: "A safe place to be honest",
+  why3Text: "Your journal is yours alone. Ella only sees an entry if you choose to share it.",
+  why4Title: "Close to home",
+  why4Text: "Meet online or in person, and pay in shillings with MTN or Airtel Mobile Money.",
+  way1: "Give yourself permission to picture the life you want, before you worry about how.",
+  way2: "Put it into words in your private journal. Writing helps you hear yourself think.",
+  way3: "Turn it into a target with small next actions you can actually do this week.",
+  way4: "Follow a guided program and check in daily, so good intentions become habits.",
+  way5: "Keep going, with Ella and the community beside you when it gets hard.",
+  questions: `Why do I keep starting over?
+What do I really want?
+Is it too late to change my path?
+How do I stay consistent?
+Why do I feel stuck when life looks fine?
+How do I make time for me?
+Where did my confidence go?
+What is my next step?`,
+};
+export type About = typeof ABOUT;
+export type AboutKey = keyof About;
+export const ABOUT_KEYS = Object.keys(ABOUT) as AboutKey[];
+
+/** The longest text accepted for each box. */
+export const aboutLimit = (k: AboutKey) => k === "story" ? 12000 : k === "questions" ? 900 : /Text$|^intro$|^way/.test(k) ? 400 : 120;
+
+/** Ella's wording where she has written some, the original everywhere else. */
+export function mergeAbout(saved: unknown): About {
+  const s = (saved && typeof saved === "object" ? saved : {}) as Record<string, unknown>;
+  return Object.fromEntries(ABOUT_KEYS.map(k => [k, typeof s[k] === "string" && s[k] ? s[k] : ABOUT[k]])) as About;
+}
+export const MAX_QUESTIONS = 8;
+export const questionList = (text: string) => text.split("\n").map(x => x.trim()).filter(Boolean).slice(0, MAX_QUESTIONS);

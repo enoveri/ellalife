@@ -5,8 +5,9 @@ import {parseImage,slugify} from "@/lib/site";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {randomBytes} from "node:crypto";
+import {ABOUT,ABOUT_KEYS,aboutLimit} from "@/lib/about";
 
-function refreshSite(slug?:string){revalidatePath("/");revalidatePath("/blog");if(slug)revalidatePath("/blog/"+slug);revalidatePath("/studio/website","layout");}
+function refreshSite(slug?:string){revalidatePath("/");revalidatePath("/about");revalidatePath("/blog");if(slug)revalidatePath("/blog/"+slug);revalidatePath("/studio/website","layout");}
 
 /** The "Meet Ella" introduction on the home page. */
 export async function saveCoach(f:FormData){await requireAdmin();const s=db();
@@ -17,6 +18,15 @@ export async function saveCoach(f:FormData){await requireAdmin();const s=db();
   if(img)await s`update ella.site_profile set photo_mime=${img.mime},photo_data=${img.data},updated_at=now() where id`;
   else if(f.get("remove_photo")==="yes")await s`update ella.site_profile set photo_mime=null,photo_data=null,updated_at=now() where id`;
   refreshSite();redirect("/studio/website?saved=1");}
+
+/** The About page, whose words are partly shared with the home page. Boxes left empty or unchanged keep the original wording. */
+export async function saveAbout(f:FormData){await requireAdmin();const s=db();const about:Record<string,string>={};
+  for(const k of ABOUT_KEYS){const v=String(f.get(k)||"").replace(/\r\n/g,"\n").trim().slice(0,aboutLimit(k));if(v&&v!==ABOUT[k])about[k]=v;}
+  await s`update ella.site_profile set about=${JSON.stringify(about)}::jsonb,updated_at=now() where id`;
+  const img=parseImage(f.get("story_photo"),600000);
+  if(img)await s`update ella.site_profile set story_mime=${img.mime},story_data=${img.data},updated_at=now() where id`;
+  else if(f.get("remove_story_photo")==="yes")await s`update ella.site_profile set story_mime=null,story_data=null,updated_at=now() where id`;
+  refreshSite();redirect("/studio/website/about?"+(f.get("story_photo")&&!img?"error=photo":"saved=1"));}
 
 /** Creates or updates a blog post; the button pressed decides whether it is published. */
 export async function savePost(f:FormData){const u=await requireAdmin();const s=db();

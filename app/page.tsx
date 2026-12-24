@@ -2,7 +2,7 @@ import {CourseCard,RateCredit} from "@/components/course-card";import {MoveRight
 import Image from "next/image";import Link from "next/link";
 import {ArrowRight,ChevronRight,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
 import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {products} from "@/lib/products";
-import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";
+import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {questionList} from "@/lib/about";
 export const dynamic="force-dynamic";
 export const metadata=listed("/","Ella | Become What You Imagine","Life coaching in Uganda: guided programs, personal guidance, a private journal and a community for the life you are growing into.");
 
@@ -27,24 +27,24 @@ const faqs=[
 async function featuredPrograms(){try{return await db()`select id,title,description,duration_days,self_paced,price_ugx,category,art_id,design_version from ella.programs where published order by created_at desc limit 3`}catch{return []}}
 
 export default async function Home(){
-  const [{coach,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
+  const [{coach,about,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
   return <div className="ella-home ui-page mx-auto max-w-6xl space-y-12 px-4 pb-4 pt-3 md:px-8">
   <section className="lh">
     <div className="lh-media"><Image src="/photos/terrace.webp" alt="" fill priority unoptimized/></div>
     <img src="/photos/coffee.webp" alt="" className="lh-float lh-float-a"/><img src="/photos/notes.webp" alt="" className="lh-float lh-float-b"/>
     <div className="lh-copy">
-      <p className="ui-eyebrow">Life coaching · Programs · Community</p>
+      <p className="ui-eyebrow">Life coaching in Uganda</p>
       <h1 className="font-display">Become what you <em>imagine.</em></h1>
-      <p className="lh-text">Guided programs, personal coaching and gentle accountability for the life you are growing into.</p>
-      <div className="flex flex-wrap gap-2 pt-1"><Link href="/programs" className="home-cta">Start a program <ArrowRight size={17}/></Link><Link href="/customer/consultations/new" className="home-cta-ghost">Talk to Ella</Link></div>
+      <p className="lh-text">You don’t have to figure life out alone. Ella helps you turn a dream into a plan, and a plan into the way you live.</p>
+      <div className="flex flex-wrap gap-2 pt-1"><Link href="/programs" className="home-cta">Start a program <ArrowRight size={17}/></Link><Link href="/about" className="home-cta-ghost">Who we are</Link></div>
     </div>
   </section>
 
-  <nav aria-label="Where to begin" className="doors">{doors.map(d=><Link key={d.href} href={d.href} className="door pressable"><img src={`/photos/${d.photo}.webp`} alt="" style={{objectPosition:d.focus}}/><span className="door-copy"><strong className="font-display">{d.title}</strong><span>{d.text}</span></span></Link>)}</nav>
+  <LifeQuestions questions={questionList(about.questions)}/>
 
   <section className="duo">
     <img src="/photos/writing.webp" alt="" loading="lazy"/>
-    <div className="duo-copy"><p className="ui-eyebrow">Why Ella</p><blockquote className="font-display">The life you desire deserves your <em>attention, intention</em> and <em>effort.</em></blockquote><p>Discovering personal development for the first time, trying to be more consistent, or simply looking for a fresh start: you have a place here.</p><Link href="/about" className="ui-link">About Ella <ArrowRight size={16}/></Link></div>
+    <div className="duo-copy"><p className="ui-eyebrow">Who we are</p><blockquote className="font-display"><Accent text={about.belief}/></blockquote><p>{about.beliefText}</p><Link href="/about#story" className="ui-link">Read the story of Ella <ArrowRight size={16}/></Link></div>
   </section>
 
   {coach&&<section className="coach-card">
@@ -52,19 +52,24 @@ export default async function Home(){
     <div className="space-y-2.5"><p className="ui-eyebrow">Meet your coach</p><h2 className="font-display text-[30px] leading-[1.05]">Hi, I'm <em className="text-[#9D4455]">{coach.coach_name}.</em></h2>{coach.headline&&<p className="text-[16px] font-semibold leading-snug">{coach.headline}</p>}<p className="whitespace-pre-line text-[15px] leading-relaxed text-[#785c58]">{coach.bio}</p><Link href="/customer/consultations/new" className="ui-link pt-1">Ask me for guidance <ArrowRight size={16}/></Link></div>
   </section>}
 
-  <section className="space-y-4">
-    <div><p className="ui-eyebrow">How it works</p><h2 className="mt-1 font-display text-[28px] leading-tight">Small steps, <em className="text-[#9D4455]">real change.</em></h2></div>
-    <ol className="journey grid gap-3 md:grid-cols-3">{steps.map(({Icon,title,text},i)=><li key={title} className="step-card">{i<2&&<MoveRight className="connector" aria-hidden/>}<span className="step-n font-display">{i+1}</span><span className="ui-icon"><Icon size={19}/></span><strong className="block text-[16px] font-semibold">{title}</strong><span className="block text-[14px] leading-relaxed text-[#785c58]">{text}</span></li>)}</ol>
-  </section>
-
-  {programs.length>0&&<section className="space-y-3">
-    <div className="ui-section-head"><div><p className="ui-eyebrow">Guided programs</p><h2 className="mt-1 font-display text-[28px]">Start your next chapter</h2></div><Link href="/programs" className="ui-link">All <ChevronRight size={16}/></Link></div>
-    <div className="course-grid">{programs.map(p=><CourseCard key={p.id} p={p}/>)}</div><RateCredit paid={programs.some(p=>+p.price_ugx>0)}/></section>}
+  <WhyElla about={about}/>
 
   {stories.length>0&&<section className="space-y-3">
     <div><p className="ui-eyebrow">In their words</p><h2 className="mt-1 font-display text-[28px]">Stories from the Ella community</h2></div>
     <div className="story-rail" data-no-ptr>{stories.map(t=><figure key={t.id} className="story-card"><Quote size={22} className="text-[#9D4455] opacity-60"/><blockquote className="font-display text-[18px] italic leading-snug">“{t.quote}”</blockquote><figcaption className="mt-auto pt-2 text-[13.5px]"><strong>{t.name}</strong>{t.context&&<span className="block text-[12.5px] text-[#785c58]">{t.context}</span>}</figcaption></figure>)}</div>
   </section>}
+
+  <section className="space-y-4">
+    <div><p className="ui-eyebrow">How it works</p><h2 className="mt-1 font-display text-[28px] leading-tight">Small steps, <em className="text-[#9D4455]">real change.</em></h2></div>
+    <ol className="journey grid gap-3 md:grid-cols-3">{steps.map(({Icon,title,text},i)=><li key={title} className="step-card">{i<2&&<MoveRight className="connector" aria-hidden/>}<span className="step-n font-display">{i+1}</span><span className="ui-icon"><Icon size={19}/></span><strong className="block text-[16px] font-semibold">{title}</strong><span className="block text-[14px] leading-relaxed text-[#785c58]">{text}</span></li>)}</ol>
+  </section>
+
+  <section className="space-y-4"><div><p className="ui-eyebrow">Where to begin</p><h2 className="mt-1 font-display text-[28px] leading-tight">Take the first step <em className="text-[#9D4455]">today.</em></h2></div>
+  <nav aria-label="Where to begin" className="doors">{doors.map(d=><Link key={d.href} href={d.href} className="door pressable"><img src={`/photos/${d.photo}.webp`} alt="" style={{objectPosition:d.focus}}/><span className="door-copy"><strong className="font-display">{d.title}</strong><span>{d.text}</span></span></Link>)}</nav></section>
+
+  {programs.length>0&&<section className="space-y-3">
+    <div className="ui-section-head"><div><p className="ui-eyebrow">Guided programs</p><h2 className="mt-1 font-display text-[28px]">Start your next chapter</h2></div><Link href="/programs" className="ui-link">All <ChevronRight size={16}/></Link></div>
+    <div className="course-grid">{programs.map(p=><CourseCard key={p.id} p={p}/>)}</div><RateCredit paid={programs.some(p=>+p.price_ugx>0)}/></section>}
 
   <section className="space-y-3">
     <div className="ui-section-head"><div><p className="ui-eyebrow">The Ella collection</p><h2 className="mt-1 font-display text-[28px]">Everyday essentials</h2></div><Link href="/shop" className="ui-link">See all <ChevronRight size={16}/></Link></div>

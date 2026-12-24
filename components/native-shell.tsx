@@ -70,9 +70,10 @@ export function NativeShell({children}:{children:React.ReactNode}){
           <BagLink/>
         </div>
       </div>
-      <nav className="native-desktop-nav" aria-label="Main navigation">{tabs.map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link><Link href="/about" aria-current={path==="/about"?"page":undefined}><Heart size={17}/>About</Link></nav>
+      <nav className="native-desktop-nav" aria-label="Main navigation">{[tabs[0],{label:"About",url:"/about",Icon:Heart},...tabs.slice(1)].map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link></nav>
     </header>
     <div className="native-ptr" aria-hidden><span/></div>
+    {(path==="/"||path==="/about")&&<nav className="home-about" aria-label="Home and About">{[["/","Home"],["/about","About"]].map(([url,label])=><Link key={url} href={url} aria-current={path===url?"page":undefined}>{label}</Link>)}</nav>}
     <main id="ella-main" className="native-content" key={path}>{children}</main>
     {path!=="/checkout"&&<nav className="native-tabbar" aria-label="Main navigation" style={{"--tab":current} as React.CSSProperties} data-none={current<0||undefined}>
       <span className="native-tab-indicator" aria-hidden/>

@@ -55,6 +55,7 @@ the old demo at `/studio/workspace` is browser-local, and new work should use Ne
 | Payments and overrides | `lib/payments.ts`, `lib/payment-admin.ts`, `app/payments/actions.ts` |
 | Delivery address and maps | `lib/delivery.ts`, `components/checkout-flow.tsx` |
 | Photos, blog and story content | `lib/site.ts` |
+| About page and shared home page wording | `lib/about.ts` (originals), edited at `/studio/website/about` |
 | Notifications (in-app, email, push) | `lib/notification-deliver.ts` |
 | Programme content and alerts | `lib/curriculum.ts`, `lib/course-*.ts` |
 | Email sequences | `lib/email-series.ts` |

@@ -3,17 +3,20 @@ import {ArrowRight, CalendarCheck, HeartHandshake, NotebookPen, Sparkles, Target
 import {PageHero} from "@/components/page-hero";
 import {SiteFooter} from "@/components/site-footer";
 import {siteContent} from "@/lib/site";
+import {Accent} from "@/components/accent";
+import {RichText} from "@/components/rich-text";
+import {WhyElla} from "@/components/why-ella";
 import {listed} from "@/lib/seo";
 export const revalidate = 300;
 export const metadata = listed("/about", "About Ella", "Ella is a space for personal growth: guided programs, a private journal, goals you can follow and personal guidance.");
 
 const path = [
-  {Icon: Sparkles, word: "Dream it", text: "Give yourself permission to picture the life you want, before you worry about how."},
-  {Icon: NotebookPen, word: "Write it", text: "Put it into words in your private journal. Writing helps you hear yourself think."},
-  {Icon: Target, word: "Plan it", text: "Turn it into a target with small next actions you can actually do this week."},
-  {Icon: CalendarCheck, word: "Become it", text: "Follow a guided program and check in daily, so good intentions become habits."},
-  {Icon: HeartHandshake, word: "Live it", text: "Keep going, with Ella and the community beside you when it gets hard."},
-];
+  {Icon: Sparkles, word: "Dream it", key: "way1"},
+  {Icon: NotebookPen, word: "Write it", key: "way2"},
+  {Icon: Target, word: "Plan it", key: "way3"},
+  {Icon: CalendarCheck, word: "Become it", key: "way4"},
+  {Icon: HeartHandshake, word: "Live it", key: "way5"},
+] as const;
 const ways = [
   {photo: "window", focus: "40% 70%", title: "Guided programs", text: "Short daily lessons, with room to reflect and act.", href: "/programs", cta: "See programs"},
   {photo: "writing", focus: "50% 50%", title: "Personal guidance", text: "Tell Ella about a goal. She replies privately and can meet you online or in person.", href: "/customer/consultations/new", cta: "Ask Ella"},
@@ -21,15 +24,19 @@ const ways = [
 ];
 
 export default async function About() {
-  const {coach} = await siteContent();
+  const {coach, about, storyPhoto} = await siteContent();
   return (
     <div className="ella-home ui-page mx-auto max-w-6xl space-y-12 px-4 pb-4 pt-3 md:px-8">
-      <PageHero photo="pink-desk" focus="40% 45%" eyebrow="About Ella" title={<>You can always <em>begin again.</em></>} text="Ella is a home for personal growth: a place to dream honestly, plan kindly and keep going." />
+      <PageHero photo="pink-desk" focus="40% 45%" eyebrow="About Ella" title={<Accent text={about.title} />} text={about.intro} />
 
       <section className="belief">
         <p className="ui-eyebrow">What we believe</p>
-        <blockquote className="font-display">The life you desire deserves your <em>attention, intention</em> and <em>effort.</em></blockquote>
-        <p>Whether you are discovering personal development for the first time, trying to become more consistent or simply looking for a fresh start, you have a place here.</p>
+        <blockquote className="font-display"><Accent text={about.belief} /></blockquote>
+      </section>
+
+      <section id="story" className="story-of">
+        <img src={storyPhoto || "/photos/terrace.webp"} alt="" loading="lazy" />
+        <div><h2 className="accent-title font-display"><Accent text={about.storyTitle} /></h2><RichText text={about.story} /></div>
       </section>
 
       {coach && <section className="coach-card">
@@ -37,9 +44,11 @@ export default async function About() {
         <div className="space-y-2.5"><p className="ui-eyebrow">Meet your coach</p><h2 className="font-display text-[30px] leading-[1.05]">Hi, I'm <em className="text-[#9D4455]">{coach.coach_name}.</em></h2>{coach.headline && <p className="text-[16px] font-semibold leading-snug">{coach.headline}</p>}<p className="whitespace-pre-line text-[15px] leading-relaxed text-[#785c58]">{coach.bio}</p><Link href="/customer/consultations/new" className="ui-link pt-1">Ask me for guidance <ArrowRight size={16} /></Link></div>
       </section>}
 
+      <WhyElla about={about} />
+
       <section className="space-y-5">
         <div><p className="ui-eyebrow">The Ella way</p><h2 className="mt-1 font-display text-[28px] leading-tight">From a dream to <em className="text-[#9D4455]">a daily life.</em></h2></div>
-        <ol className="ella-way">{path.map(({Icon, word, text}) => <li key={word}><span className="ui-icon"><Icon size={19} /></span><span><strong className="font-display">{word}.</strong><span>{text}</span></span></li>)}</ol>
+        <ol className="ella-way">{path.map(({Icon, word, key}) => <li key={word}><span className="ui-icon"><Icon size={19} /></span><span><strong className="font-display">{word}.</strong><span>{about[key]}</span></span></li>)}</ol>
       </section>
 
       <section className="space-y-5">

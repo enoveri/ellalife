@@ -115,3 +115,73 @@
   .door:hover > img, .way-card:hover .way-media img { transform: scale(1.05); }
 }
 .native-auth[data-photo] .auth-screen { background: transparent; }
+
+/* Floating life questions */
+.lq { position: relative; isolation: isolate; overflow: hidden; padding: 38px 16px 32px; border-radius: var(--r-xl); color: #fff; background: radial-gradient(circle at 85% 0, #C4707F 0, transparent 46%), radial-gradient(circle at 0 100%, #5F2233 0, transparent 55%), linear-gradient(160deg, #A24A5C, #74293B); box-shadow: var(--shadow-lg); }
+.lq-head { max-width: 620px; margin: 0 auto 26px; text-align: center; }
+.lq-head .ui-eyebrow { color: #FFE3DC; }
+.lq-head h2.font-display.font-display { margin-top: 8px; font-size: clamp(32px, 6vw, 54px); line-height: 1.06; letter-spacing: -.02em; }
+.lq-head em { color: #FFD3CB; }
+.lq-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.lq-slot:nth-child(even) { transform: translateY(22px); }
+.lq-card { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 132px; padding: 14px; border-radius: 22px 22px 22px 6px; background: #FFFAF7; color: var(--ink); box-shadow: 0 18px 34px -18px rgba(40, 8, 18, .7); animation: lq-float 6s ease-in-out infinite; }
+.lq-slot:nth-child(even) .lq-card { border-radius: 22px 22px 6px 22px; }
+.lq-card p { font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+.lq-face { flex: none; width: 42px; height: 42px; border-radius: 50%; }
+.lq-slot:nth-child(2) .lq-card { animation-duration: 7.4s; animation-delay: -2.1s; }
+.lq-slot:nth-child(3) .lq-card { animation-duration: 6.8s; animation-delay: -4s; }
+.lq-slot:nth-child(4) .lq-card { animation-duration: 8s; animation-delay: -1.2s; }
+.lq-slot:nth-child(5) .lq-card { animation-duration: 7s; animation-delay: -5.200s; }
+.lq-slot:nth-child(6) .lq-card { animation-duration: 6.4s; animation-delay: -3s; }
+.lq-slot:nth-child(7) .lq-card { animation-duration: 7.8s; animation-delay: -.6s; }
+.lq-slot:nth-child(8) .lq-card { animation-duration: 6.600s; animation-delay: -4.600s; }
+.lq-foot { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 540px; margin: 52px auto 0; text-align: center; font-size: 16px; line-height: 1.55; }
+.lq .home-cta.home-cta { background: #fff; color: var(--rose-deep); }
+.lq-marks { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.lq-marks span { position: absolute; font-family: var(--font-fraunces), serif; line-height: 1; color: #FFD9D1; opacity: .2; animation: lq-drift 13s ease-in-out infinite; }
+.lq-marks span:nth-child(1) { left: 3%; top: 3%; font-size: 92px; }
+.lq-marks span:nth-child(2) { right: 4%; top: 9%; font-size: 130px; animation-delay: -4s; opacity: .16; }
+.lq-marks span:nth-child(3) { left: 44%; top: 27%; font-size: 70px; animation-delay: -7s; }
+.lq-marks span:nth-child(4) { left: -2%; top: 46%; font-size: 150px; animation-delay: -2s; opacity: .13; }
+.lq-marks span:nth-child(5) { right: -1%; top: 54%; font-size: 100px; animation-delay: -9s; }
+.lq-marks span:nth-child(6) { left: 12%; bottom: 3%; font-size: 80px; animation-delay: -5s; }
+.lq-marks span:nth-child(7) { right: 9%; bottom: 2%; font-size: 120px; animation-delay: -11s; opacity: .15; }
+.lq-marks span:nth-child(8) { left: 27%; top: 12%; font-size: 48px; animation-delay: -6s; }
+.lq-marks span:nth-child(9) { right: 30%; bottom: 16%; font-size: 56px; animation-delay: -3s; }
+@keyframes lq-float { 0%, 100% { transform: translate3d(0, 5px, 0) rotate(-.7deg); } 50% { transform: translate3d(0, -9px, 0) rotate(.9deg); } }
+@keyframes lq-drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-10deg); } 50% { transform: translate3d(14px, -28px, 0) rotate(12deg); } }
+
+/* Why us, and the story */
+.accent-title em { color: var(--rose); }
+.why-grid { display: grid; gap: 12px; }
+.why-grid li { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding: 18px; border-radius: var(--r-lg); background: rgba(255, 252, 250, .95); border: 1px solid var(--hair); box-shadow: var(--shadow-sm); font-size: 14.5px; line-height: 1.55; color: #6f534f; }
+.why-grid .ui-icon { grid-row: span 2; }
+.why-grid strong { font-size: 21px; line-height: 1.15; font-weight: 500; color: var(--ink); }
+.story-of { overflow: hidden; border-radius: var(--r-xl); background: rgba(255, 252, 250, .95); border: 1px solid rgba(157, 68, 85, .12); box-shadow: var(--shadow-md); scroll-margin-top: 90px; }
+.story-of > img { width: 100%; height: 300px; object-fit: cover; object-position: 50% 30%; }
+.story-of > div { padding: 26px 22px 30px; }
+.story-of h2.font-display.font-display { margin-bottom: 16px; font-size: clamp(32px, 5vw, 50px); line-height: 1.06; }
+@media (min-width: 768px) {
+  .lq { padding: 60px 40px 52px; }
+  .lq-head { margin-bottom: 44px; }
+  .lq-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 22px; }
+  .lq-cards[data-n="1"], .lq-cards[data-n="2"], .lq-cards[data-n="3"] { grid-template-columns: repeat(auto-fit, minmax(0, 270px)); justify-content: center; }
+  .lq-slot:nth-child(even) { transform: translateY(34px); }
+  .lq-card { min-height: 164px; padding: 20px; }
+  .lq-card p { font-size: 22px; }
+  .lq-face { width: 50px; height: 50px; }
+  .lq-foot { margin-top: 76px; font-size: 18px; }
+  .why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .why-grid li { padding: 24px; }
+  .why-grid strong { font-size: 24px; }
+  .story-of { display: grid; grid-template-columns: 40% 1fr; align-items: start; }
+  .story-of > img { position: sticky; top: 0; height: 100%; max-height: 640px; min-height: 480px; }
+  .story-of > div { padding: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .lq-card, .lq-marks span { animation: none; } }
+
+/* Home | About switch on phones, where the desktop navigation is hidden */
+.home-about { display: flex; gap: 4px; width: fit-content; margin: 10px auto 2px; padding: 4px; border-radius: 999px; background: rgba(255, 252, 250, .92); border: 1px solid var(--hair); box-shadow: var(--shadow-sm); }
+.home-about a { min-width: 112px; padding: 9px 18px; border-radius: 999px; text-align: center; font-size: 14.5px; font-weight: 600; color: #6f534f; }
+.home-about a[aria-current] { background: var(--rose); color: #fff; }
+@media (min-width: 768px) { .home-about { display: none; } }
