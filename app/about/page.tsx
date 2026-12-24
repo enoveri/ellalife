@@ -26,37 +26,37 @@ const ways = [
 export default async function About() {
   const {coach, about, storyPhoto} = await siteContent();
   return (
-    <div className="ella-home ui-page mx-auto max-w-6xl space-y-12 px-4 pb-4 pt-3 md:px-8">
+    <div className="ella-home home-flow ui-page">
       <PageHero photo="pink-desk" focus="40% 45%" eyebrow="About Ella" title={<Accent text={about.title} />} text={about.intro} />
 
-      <section className="belief">
+      <section className="belief band">
         <p className="ui-eyebrow">What we believe</p>
         <blockquote className="font-display"><Accent text={about.belief} /></blockquote>
       </section>
 
-      <section id="story" className="story-of">
+      <section id="story" className="story-of band">
         <img src={storyPhoto || "/photos/terrace.webp"} alt="" loading="lazy" />
         <div><h2 className="accent-title font-display"><Accent text={about.storyTitle} /></h2><RichText text={about.story} /></div>
       </section>
 
-      {coach && <section className="coach-card">
+      {coach && <section className="coach band">
         {coach.has_photo ? <img src={"/api/site/coach-photo?v=" + coach.v} alt={coach.coach_name} className="coach-photo" /> : <span className="coach-photo coach-photo-blank font-display">{String(coach.coach_name).charAt(0)}</span>}
         <div className="space-y-2.5"><p className="ui-eyebrow">Meet your coach</p><h2 className="font-display text-[30px] leading-[1.05]">Hi, I'm <em className="text-[#9D4455]">{coach.coach_name}.</em></h2>{coach.headline && <p className="text-[16px] font-semibold leading-snug">{coach.headline}</p>}<p className="whitespace-pre-line text-[15px] leading-relaxed text-[#785c58]">{coach.bio}</p><Link href="/customer/consultations/new" className="ui-link pt-1">Ask me for guidance <ArrowRight size={16} /></Link></div>
       </section>}
 
       <WhyElla about={about} />
 
-      <section className="space-y-5">
+      <section className="band space-y-5">
         <div><p className="ui-eyebrow">The Ella way</p><h2 className="mt-1 font-display text-[28px] leading-tight">From a dream to <em className="text-[#9D4455]">a daily life.</em></h2></div>
         <ol className="ella-way">{path.map(({Icon, word, key}) => <li key={word}><span className="ui-icon"><Icon size={19} /></span><span><strong className="font-display">{word}.</strong><span>{about[key]}</span></span></li>)}</ol>
       </section>
 
-      <section className="space-y-5">
+      <section className="band space-y-5">
         <div><p className="ui-eyebrow">Ways to begin</p><h2 className="mt-1 font-display text-[28px] leading-tight">Choose what you <em className="text-[#9D4455]">need today.</em></h2></div>
-        <div className="grid gap-4 md:grid-cols-3">{ways.map(w => <Link key={w.href} href={w.href} className="way-card pressable"><span className="way-media"><img src={`/photos/${w.photo}.webp`} alt="" loading="lazy" style={{objectPosition: w.focus}} /></span><span className="way-copy"><strong className="font-display">{w.title}</strong><span>{w.text}</span><span className="ui-link">{w.cta} <ArrowRight size={16} /></span></span></Link>)}</div>
+        <div className="ways">{ways.map(w => <Link key={w.href} href={w.href} className="way-card pressable"><span className="way-media"><img src={`/photos/${w.photo}.webp`} alt="" loading="lazy" style={{objectPosition: w.focus}} /></span><span className="way-copy"><strong className="font-display">{w.title}</strong><span>{w.text}</span><span className="ui-link">{w.cta} <ArrowRight size={16} /></span></span></Link>)}</div>
       </section>
 
-      <section className="photo-promo">
+      <section className="photo-promo band">
         <img src="/photos/terrace.webp" alt="" loading="lazy" />
         <div><h2 className="font-display">You only need <em>to begin.</em></h2><p>You do not need to have everything figured out.</p><div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17} /></Link><Link href="/programs" className="home-cta-ghost">Explore programs</Link></div></div>
       </section>

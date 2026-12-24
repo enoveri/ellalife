@@ -51,4 +51,4 @@ export function mergeAbout(saved: unknown): About {
   return Object.fromEntries(ABOUT_KEYS.map(k => [k, typeof s[k] === "string" && s[k] ? s[k] : ABOUT[k]])) as About;
 }
 export const MAX_QUESTIONS = 8;
-export const questionList = (text: string) => text.split("\n").map(x => x.trim()).filter(Boolean).slice(0, MAX_QUESTIONS);
+export const questionList = (text: string) => text.split("\n").map(x => x.trim()).filter(Boolean).map(x => x.slice(0, 90)).slice(0, MAX_QUESTIONS);

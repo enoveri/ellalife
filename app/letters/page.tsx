@@ -10,7 +10,7 @@ export default async function Letters() {
   const steps =
     await db()`select day,subject from ella.email_steps t join ella.email_series s on s.id=t.series_id where s.welcome and s.live order by day`;
   return (
-    <main className="mx-auto ella-home max-w-5xl p-5 space-y-6">
+    <main className="letters-page mx-auto ella-home max-w-5xl p-5 space-y-6">
       <PageHero
         photo="pink-desk"
         focus="60% 75%"

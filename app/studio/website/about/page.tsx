@@ -56,8 +56,8 @@ export default async function AboutEditor({searchParams}: {searchParams: Promise
           {([1, 2, 3, 4] as const).map(n => <div key={n} className="space-y-3 border-t border-[rgba(69,44,41,.085)] pt-4">{box(`why${n}Title`, `Reason ${n}`)}{box(`why${n}Text`, "In a sentence", 2)}</div>)}
         </div>
         <div className="ui-card space-y-4 p-4">
-          <div><h2 className="font-display text-[22px]">Floating questions</h2><p className="mt-1 text-[13.5px] text-[#785c58]">The question cards on the home page.</p></div>
-          {box("questions", "Questions", 9, `One on each line, up to ${MAX_QUESTIONS}. Short ones look best.`)}
+          <div><h2 className="font-display text-[22px]">Question notes</h2><p className="mt-1 text-[13.5px] text-[#785c58]">The paper notes scattered down the home page. Their shapes and places change on every visit.</p></div>
+          {box("questions", "Questions", 9, `One on each line, up to ${MAX_QUESTIONS}. Keep each one short, 90 letters at most.`)}
         </div>
         <div className="ui-card space-y-4 p-4">
           <h2 className="font-display text-[22px]">The Ella way</h2>
