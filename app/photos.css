@@ -152,21 +152,27 @@
 .lq-foot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 480px; margin: 26px auto 0; text-align: center; font-size: 16px; line-height: 1.55; }
 .home-flow .lq .home-cta { background: #fff; color: var(--rose-deep); }
 
-/* Question notes: a see-through layer over the whole page that takes no space and lets taps through */
+/* Question notes: a see-through layer over the whole page that takes no space. Only the paper itself can be tapped; everything around it lets taps through */
 .notes-layer { position: absolute; inset: 0; z-index: 4; overflow: clip; pointer-events: none; }
 .qn { --s: calc(var(--n) * 1px); position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); rotate: var(--turn); opacity: 0; scale: .8; transition: opacity .8s var(--ease), scale .8s var(--ease); }
 .qn[data-placed] { opacity: 1; scale: 1; }
 .qn-float { position: relative; display: grid; place-items: center; width: 100%; height: 100%; animation: qn-float 7s ease-in-out infinite; }
+.qn-paper > * { pointer-events: auto; cursor: pointer; }
 .qn-paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .84; filter: drop-shadow(0 10px 12px rgba(60, 18, 28, .24)); }
-.qn p { position: relative; width: 74%; text-align: center; font-size: calc(var(--s) * .11); line-height: 1.16; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
-.qn[data-long] p { font-size: calc(var(--s) * .08); }
+.qn .qn-text { position: relative; width: 74%; text-align: center; font-size: calc(var(--s) * .11); line-height: 1.16; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
+.qn[data-long] .qn-text { font-size: calc(var(--s) * .08); }
+.qn-paper, .qn-float { transition: filter .25s var(--ease), scale .25s var(--ease), opacity .25s var(--ease); }
+.qn-float:hover { scale: 1.05; }
+.qn-float:hover .qn-paper, .qn-float:focus-visible .qn-paper { opacity: .97; }
+.qn-float:active { scale: .96; }
+.qn-float:focus-visible { outline: 3px solid var(--rose); outline-offset: 4px; border-radius: 24px; }
 .qn .lq-face { position: absolute; z-index: 1; top: -12px; left: 50%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFCFA, 0 4px 10px rgba(60, 18, 28, .25); }
 .qn[data-shape=square] .lq-face, .qn[data-shape=bubble] .lq-face { left: 14%; }
 .qn[data-shape=heart] .lq-face { top: 0; }
-.qn[data-shape=heart] p { width: 70%; margin-top: -10%; }
-.qn[data-shape=bubble] p { margin-top: -14%; width: 78%; }
-.qn[data-shape=arch] p { margin-top: 10%; }
-.qn[data-shape=flower] p { width: 68%; }
+.qn[data-shape=heart] .qn-text { width: 70%; margin-top: -10%; }
+.qn[data-shape=bubble] .qn-text { margin-top: -14%; width: 78%; }
+.qn[data-shape=arch] .qn-text { margin-top: 10%; }
+.qn[data-shape=flower] .qn-text { width: 68%; }
 .qn-mark { position: absolute; right: -2px; top: -14px; font-size: calc(var(--s) * .3); line-height: 1; color: var(--rose); opacity: .55; rotate: 14deg; }
 @keyframes qn-float { 0%, 100% { transform: translate3d(-5px, 9px, 0) rotate(-3deg); } 30% { transform: translate3d(5px, -4px, 0) rotate(1.5deg); } 55% { transform: translate3d(3px, -13px, 0) rotate(3deg); } 80% { transform: translate3d(-6px, -1px, 0) rotate(-1deg); } }
 @keyframes qn-drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-12deg); } 50% { transform: translate3d(12px, -20px, 0) rotate(12deg); } }

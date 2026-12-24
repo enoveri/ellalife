@@ -1,5 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
+import Link from "next/link";
+import {askHref} from "@/lib/ask";
 import type {Note} from "@/lib/notes";
 
 const skin = ["#8A5337", "#5C3423", "#A9714B", "#6E4029"], top = ["#E8BAB9", "#F1D9A7", "#C9D3AE", "#E7A98F"];
@@ -66,6 +68,8 @@ function findSpots(page: HTMLElement, sizes: number[]): Spot[] {
   }
   // Buttons, the coach's portrait and the shop photos stay clear.
   page.querySelectorAll(".home-cta, .home-cta-ghost, .ui-link, summary, .coach-photo, .home-rail").forEach(e => buttons.push(box(e.getBoundingClientRect(), 8)));
+  // Notes can be tapped, so one may lie over part of a linked card but never over most of it.
+  const cards = [...page.querySelectorAll("a, button")].filter(e => !e.closest(".notes-layer, .site-footer")).map(e => box(e.getBoundingClientRect())).filter(o => o.right > o.left && o.bottom > o.top);
   const toggle = document.querySelector(".home-about")?.getBoundingClientRect();
   if (toggle?.width) buttons.push(box(toggle, 8));
   const sections = [...page.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.matches(".notes-layer, .site-footer"));
@@ -78,7 +82,8 @@ function findSpots(page: HTMLElement, sizes: number[]): Spot[] {
         const b = {left: left - 6, top: top - 14, right: left + s + 6, bottom: Math.min(top + s + 10, end + 40)};
         if (top + s > end - 8 || taken.some(o => over(b, {left: o.left - 24, top: o.top - 40, right: o.right + 24, bottom: o.bottom + 40}))) continue;
         const hide = (list: Box[]) => list.reduce((sum, o) => sum + over(b, o), 0) / (s * s);
-        options.push({score: hide(words) + hide(buttons) * 6, left, top, box: b});
+        const buried = cards.some(o => over(b, o) > .45 * (o.right - o.left) * (o.bottom - o.top));
+        options.push({score: hide(words) + hide(buttons) * 6 + (buried ? 2 : 0), left, top, box: b});
       }
     };
     look(i * stretch, (i + 1) * stretch + s * .5, 260);
@@ -106,7 +111,7 @@ export function FloatingNotes({notes: given}: {notes: Note[]}) {
     const settle = () => {
       // A new width means a new layout, so look again. Otherwise each note just stays with its own section.
       if (page.clientWidth !== width) { width = page.clientWidth; spots = findSpots(page, items.map(e => e.offsetWidth)); }
-      items.forEach((e, i) => { e.style.left = spots[i].left + "px"; e.style.top = spots[i].anchor.offsetTop + spots[i].dy + "px"; e.dataset.placed = ""; });
+      items.forEach((e, i) => { e.style.left = spots[i].left + "px"; e.style.top = spots[i].anchor.offsetTop + spots[i].dy + "px"; e.style.visibility = spots[i].left < -999 ? "hidden" : ""; e.dataset.placed = ""; });
     };
     const watch = new ResizeObserver(() => { clearTimeout(timer); timer = window.setTimeout(settle, width ? 60 : 350); });
     // Wait for the fonts, so words are measured where they really are.
@@ -118,12 +123,13 @@ export function FloatingNotes({notes: given}: {notes: Note[]}) {
     <ul className="notes-layer" ref={layer} aria-label="Questions people ask themselves">
       {notes.map(n => (
         <li key={n.q} className="qn" data-shape={n.shape} data-long={n.q.length > 58 || undefined} style={{"--n": n.size, "--turn": `${n.turn}deg`, transitionDelay: `${n.beat * .6}s`} as React.CSSProperties}>
-          <div className="qn-float" style={{animationDuration: `${5.5 + n.beat * 3}s`, animationDelay: `-${n.beat * 5}s`}}>
+          <Link href={askHref(n.q)} prefetch={false} className="qn-float" style={{animationDuration: `${5.5 + n.beat * 3}s`, animationDelay: `-${n.beat * 5}s`}}>
             <Paper shape={n.shape} fill={paper[n.tone]} />
             <Face n={n.face} />
             <span className="qn-mark font-display" aria-hidden>?</span>
-            <p className="font-display">{n.q}</p>
-          </div>
+            <span className="qn-text font-display">{n.q}</span>
+            <span className="sr-only">Ask Ella about this</span>
+          </Link>
         </li>
       ))}
     </ul>

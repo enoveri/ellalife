@@ -21,7 +21,11 @@ const refresh = (id: string) => {
 };
 export async function submitConsultation(f: FormData) {
   const u = await customer(),
-    goal = uuid(f.get("goal")),
+    // From a question on the home page: the goal is created together with the request.
+    title = field(f, "title", 150),
+    fresh = f.has("new_goal"),
+    goal = uuid(f.get(fresh ? "new_goal" : "goal")),
+    form = "/customer/consultations/new?" + (fresh ? "ask=" + encodeURIComponent(field(f, "ask", 90)) : "goal=" + goal),
     category = field(f, "category", 60),
     context = field(f, "context", 4000),
     barriers = field(f, "barriers", 3000),
@@ -30,19 +34,22 @@ export async function submitConsultation(f: FormData) {
   if (
     !categories.includes(category) ||
     !formats.includes(format) ||
+    (fresh && !title) ||
     !context ||
     !support ||
     f.get("consent") !== "yes"
   )
-    redirect("/customer/consultations/new?goal=" + goal + "&error=invalid");
+    redirect(form + "&error=invalid");
   const s = db();
-  const r =
-    await s`with created as (insert into ella.goal_consultations(round_no,goal_id,user_id,goal_title,goal_next_action,goal_target_date,category,context,barriers,desired_support,preferred_format,fee_ugx) select coalesce(p.round_no,0)+1,p.id,p.user_id,p.title,p.next_action,p.target_date,${category},${context},${barriers},${support},${format},nullif(rate.amount,0) from ella.target_summary p cross join ella.consultation_pricing rate where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${goal}::uuid and p.user_id=${u.id}::uuid and p.completed_at is null and p.can_request and coalesce(p.round_no,0)+1=${Number(f.get("round") || 1)}::int on conflict do nothing returning id,goal_id), sharing as(update ella.plans set share_progress=${f.has("share")} where id in(select goal_id from created)), notified as(insert into ella.community_notifications(user_id,title,body,action_path) select a.user_id,'New goal consultation','A member has requested private goal consultation. Open Studio to review.', '/studio/consultations/'||c.id::text from created c cross join ella.consultation_admin_recipients() a where a.user_id<>${u.id}::uuid returning id) select c.id,coalesce((select json_agg(id) from notified),'[]'::json) as notification_ids from created c`;
+  // The goal's ID comes from the form, so sending the same form twice cannot create two goals.
+  const r = fresh
+    ? await s`with goal as (insert into ella.plans(id,user_id,title,share_progress) select ${goal}::uuid,${u.id}::uuid,${title},${f.has("share")} from ella.consultation_pricing rate where rate.id and rate.version::text=${field(f, "quote", 40)} on conflict do nothing returning id,user_id,title,next_action), created as (insert into ella.goal_consultations(round_no,goal_id,user_id,goal_title,goal_next_action,category,context,barriers,desired_support,preferred_format,fee_ugx) select 1,g.id,g.user_id,g.title,g.next_action,${category},${context},${barriers},${support},${format},nullif(rate.amount,0) from goal g cross join ella.consultation_pricing rate where rate.id returning id), notified as (insert into ella.community_notifications(user_id,title,body,action_path) select a.user_id,'New goal consultation','A member has requested private goal consultation. Open Studio to review.','/studio/consultations/'||c.id::text from created c cross join ella.consultation_admin_recipients() a where a.user_id<>${u.id}::uuid returning id) select c.id,coalesce((select json_agg(id) from notified),'[]'::json) as notification_ids from created c`
+    : await s`with created as (insert into ella.goal_consultations(round_no,goal_id,user_id,goal_title,goal_next_action,goal_target_date,category,context,barriers,desired_support,preferred_format,fee_ugx) select coalesce(p.round_no,0)+1,p.id,p.user_id,p.title,p.next_action,p.target_date,${category},${context},${barriers},${support},${format},nullif(rate.amount,0) from ella.target_summary p cross join ella.consultation_pricing rate where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${goal}::uuid and p.user_id=${u.id}::uuid and p.completed_at is null and p.can_request and coalesce(p.round_no,0)+1=${Number(f.get("round") || 1)}::int on conflict do nothing returning id,goal_id), sharing as(update ella.plans set share_progress=${f.has("share")} where id in(select goal_id from created)), notified as(insert into ella.community_notifications(user_id,title,body,action_path) select a.user_id,'New goal consultation','A member has requested private goal consultation. Open Studio to review.', '/studio/consultations/'||c.id::text from created c cross join ella.consultation_admin_recipients() a where a.user_id<>${u.id}::uuid returning id) select c.id,coalesce((select json_agg(id) from notified),'[]'::json) as notification_ids from created c`;
   if (!r.length) {
     const [rate] =
       await s`select version from ella.consultation_pricing where id`;
     if (rate.version !== f.get("quote"))
-      redirect("/customer/consultations/new?goal=" + goal + "&error=price");
+      redirect(form + "&error=price");
   }
   const existing =
     r[0] ||
@@ -53,7 +60,7 @@ export async function submitConsultation(f: FormData) {
     const [current] =
       await s`select version from ella.consultation_pricing where id`;
     if (current.version !== f.get("quote"))
-      redirect("/customer/consultations/new?goal=" + goal + "&error=price");
+      redirect(form + "&error=price");
     redirect("/customer/consultations/new?error=goal");
   }
   if (r[0])

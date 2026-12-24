@@ -11,7 +11,7 @@ export function LifeQuestions() {
         <h2 id="lq-title" className="font-display">The questions we carry <em>quietly.</em></h2>
       </div>
       <div className="lq-foot">
-        <p>If one of these is yours, you are in the right place. You do not have to answer it alone.</p>
+        <p>If one of these is yours, tap it and Ella will help you work through it. You do not have to answer it alone.</p>
         <Link href="/customer/consultations/new" className="home-cta">Ask Ella your question <ArrowRight size={17} /></Link>
       </div>
     </section>
