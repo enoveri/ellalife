@@ -1,4 +1,5 @@
 import {saveEntry} from "@/app/customer/journal/actions";
+import {SafeForm} from "@/components/safe-form";
 import {cbox, cin, primary} from "@/lib/consultations";
 import {LockKeyhole, Share2} from "lucide-react";
 
@@ -10,7 +11,7 @@ export function JournalEditor({entry, prompt, promptIndex, goals}: {
   goals: {id: string; title: string}[];
 }) {
   return (
-    <form action={saveEntry} className={cbox}>
+    <SafeForm action={saveEntry} className={cbox}>
       {entry && <input type="hidden" name="id" value={entry.id} />}
       {!entry && promptIndex !== undefined && <input type="hidden" name="prompt" value={promptIndex} />}
       {prompt && <p className="rounded-xl bg-[#FFF2EC] p-3 font-display text-xl leading-snug">{prompt}</p>}
@@ -41,6 +42,6 @@ export function JournalEditor({entry, prompt, promptIndex, goals}: {
       </label>
       <button className={primary + " w-full"}>Save entry</button>
       <p className="flex items-center gap-1 text-xs text-[#785c58]"><LockKeyhole size={13} /> Entries are private unless you choose to share them.</p>
-    </form>
+    </SafeForm>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {Flame, CheckCircle2, ChevronRight, Eye} from "lucide-react";
+import {SafeForm} from "@/components/safe-form";
 import {checkIn} from "@/app/customer/actions";
 import {MOODS, ENERGY, mood as moodOf, energyLabel, recentCheckins, streak, todayEAT, addDays, type Checkin} from "@/lib/checkins";
 
@@ -7,7 +8,7 @@ const chip = "flex min-h-12 cursor-pointer items-center justify-center gap-1 rou
 
 export function CheckinForm({today, goals}: {today?: Checkin; goals: {id: string; title: string}[]}) {
   return (
-    <form action={checkIn} className="space-y-3">
+    <SafeForm action={checkIn} success="Checked in" className="space-y-3">
       <fieldset className="space-y-1">
         <legend className="text-sm font-semibold">How are you feeling?</legend>
         <div className="grid grid-cols-5 gap-1.5">
@@ -45,7 +46,7 @@ export function CheckinForm({today, goals}: {today?: Checkin; goals: {id: string
         <textarea name="note" maxLength={1000} rows={2} className="dash-input" defaultValue={today?.note || ""} />
       </label>
       <button className="dash-button flex w-full items-center justify-center gap-2"><CheckCircle2 size={18} />{today ? "Update check-in" : "Check in"}</button>
-    </form>
+    </SafeForm>
   );
 }
 

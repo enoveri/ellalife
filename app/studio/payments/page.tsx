@@ -1,3 +1,4 @@
+import {SafeForm} from "@/components/safe-form";
 import Link from "next/link";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, date} from "@/lib/programs";
@@ -94,7 +95,7 @@ export default async function Payments({searchParams}: {searchParams: Promise<Re
       <div className={cbox}>
         <h2 className="flex items-center gap-2 font-display text-2xl"><Smartphone size={22} /> Where members pay</h2>
         <p className="text-sm text-[#785c58]">Members see these numbers and names when they pay. Leave a network blank to hide it.</p>
-        <form action={savePaymentSettings} className="space-y-3">
+        <SafeForm action={savePaymentSettings} success="Payment details saved" className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">MTN Mobile Money number<input name="mtn_number" type="tel" className={cin} defaultValue={settings.mtn_number} placeholder="0772 123456" /></label>
             <label className="block text-sm">Registered name (MTN)<input name="mtn_name" className={cin} defaultValue={settings.mtn_name} placeholder="Name shown when paying" /></label>
@@ -103,7 +104,7 @@ export default async function Payments({searchParams}: {searchParams: Promise<Re
           </div>
           <label className="block text-sm">Extra instructions (optional)<textarea name="instructions" maxLength={600} className={cin} defaultValue={settings.instructions} placeholder="e.g. Use your full name as the reason for payment." /></label>
           <button className={primary}>Save payment details</button>
-        </form>
+        </SafeForm>
       </div>
 
       <div className={cbox}>

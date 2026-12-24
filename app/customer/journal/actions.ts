@@ -2,11 +2,13 @@
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {db, member, uuid, field} from "@/lib/programs";
+import {Say, tell} from "@/lib/say";
 import {promptAt} from "@/lib/journal";
 import {deliverNotifications} from "@/lib/notification-deliver";
 
 /** Creates or updates a journal entry. Sharing with Ella is opt-in per entry. */
 export async function saveEntry(f: FormData) {
+  return tell(async () => {
   const u = await member();
   const raw = String(f.get("id") || "");
   const id = raw ? uuid(raw) : null;
@@ -15,7 +17,7 @@ export async function saveEntry(f: FormData) {
   const goalRaw = String(f.get("goal") || "");
   const goal = goalRaw ? uuid(goalRaw) : null;
   const share = f.get("share") === "on";
-  if (!body) throw Error("Write something before saving.");
+  if (!body) throw new Say("Write something before saving.");
   const s = db();
   let entry: string;
   let newlyShared = false;
@@ -26,7 +28,7 @@ export async function saveEntry(f: FormData) {
         shared_at = case when ${share} then coalesce(j.shared_at, now()) else null end, updated_at = now()
       where j.id = ${id}::uuid and j.user_id = ${u.id}::uuid
       returning j.id, (select shared_at from before) is null and ${share} as newly_shared`;
-    if (!r[0]) throw Error("Entry not found");
+    if (!r[0]) throw new Say("This entry was deleted. Copy your words and start a new one.");
     entry = String(r[0].id);
     newlyShared = !!r[0].newly_shared;
   } else {
@@ -47,6 +49,7 @@ export async function saveEntry(f: FormData) {
   revalidatePath("/customer/journal");
   revalidatePath("/studio/clients/" + u.id);
   redirect("/customer/journal/" + entry + "?saved=1");
+  });
 }
 
 export async function deleteEntry(f: FormData) {

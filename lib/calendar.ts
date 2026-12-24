@@ -69,7 +69,7 @@ export function appointmentEvent(row: Row, admin: boolean): CalEvent {
 
 export async function loadSession(id: string, userId: string, admin: boolean) {
   const r = await db()`select s.*,p.title as program_title from ella.program_sessions s join ella.programs p on p.id=s.program_id
-    where s.id=${id}::uuid and (${admin} or (p.published and exists(select 1 from ella.program_enrollments e where e.program_id=s.program_id and e.user_id=${userId}::uuid)))`;
+    where s.id=${id}::uuid and (${admin} or exists(select 1 from ella.program_enrollments e where e.program_id=s.program_id and e.user_id=${userId}::uuid))`;
   return r[0] ? sessionEvent(r[0], admin) : null;
 }
 
@@ -88,7 +88,7 @@ export async function feedEvents(userId: string, admin: boolean) {
           where s.starts_at>now()-interval '60 days' and s.starts_at<now()+interval '365 days' order by s.starts_at limit 2000`
       : s`select s.*,p.title as program_title from ella.program_sessions s join ella.programs p on p.id=s.program_id
           join ella.program_enrollments e on e.program_id=s.program_id and e.user_id=${userId}::uuid
-          where p.published and s.starts_at>now()-interval '60 days' and s.starts_at<now()+interval '365 days' order by s.starts_at limit 2000`,
+          where s.starts_at>now()-interval '60 days' and s.starts_at<now()+interval '365 days' order by s.starts_at limit 2000`,
     s`select a.*,c.goal_title,p.display_name from ella.consultation_appointments a join ella.goal_consultations c on c.id=a.consultation_id
       left join ella.profiles p on p.user_id=c.user_id
       where (case when ${admin} then c.assigned_to=${userId}::uuid else c.user_id=${userId}::uuid end)

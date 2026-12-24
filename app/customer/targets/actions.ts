@@ -1,8 +1,10 @@
 "use server";
 import { customer, safeDay, notice } from "@/lib/consultations";
 import { db, uuid, field } from "@/lib/programs";
+import { Say, tell } from "@/lib/say";
 import { revalidatePath } from "next/cache";
 export async function changeTarget(f: FormData) {
+  return tell(async () => {
   const u = await customer(),
     id = uuid(f.get("goal")),
     op = f.get("op"),
@@ -10,7 +12,7 @@ export async function changeTarget(f: FormData) {
     val = (name: string, n = 700) => field(f, name, n);
   const [g] =
     await s`select case_id,share_progress,completed_at,blocked from ella.target_summary where id=${id}::uuid and user_id=${u.id}::uuid`;
-  if (!g) return;
+  if (!g) throw new Say("This target is no longer available.");
   let alert = "";
   if (op === "edit") {
     await s`update ella.plans set baseline=${val("baseline")},outcome=${val("outcome")},obstacle=${val("obstacle")},motivation=${val("motivation")},next_action=${val("next_action", 250)},target_date=${safeDay(val("target_date", 10))}::date,reminders=${f.has("reminders")},share_progress=${!!g.case_id && f.has("share")},target_updated=now() where id=${id}::uuid and user_id=${u.id}::uuid`;
@@ -33,7 +35,7 @@ export async function changeTarget(f: FormData) {
         percent > 100 ||
         !val("percent")
       )
-        return;
+        throw new Say("Enter your progress as a number from 0 to 100.");
       await s`with reviewed as (insert into ella.target_reviews(goal_id,percent,blocked) values(${id}::uuid,${percent},${blocked}) returning goal_id)
 insert into ella.journal_entries(user_id,plan_id,title,body) select ${u.id}::uuid,goal_id,'Target check-in',${note} from reviewed where ${note}::text<>''`;
       if (blocked && !g.blocked) alert = "A member needs help with a target";
@@ -48,4 +50,5 @@ insert into ella.journal_entries(user_id,plan_id,title,body) select ${u.id}::uui
     "/studio/accountability",
   ])
     revalidatePath(path);
+  });
 }

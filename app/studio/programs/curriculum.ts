@@ -1,5 +1,6 @@
 "use server";
 import { requireAdmin } from "@/lib/auth/admin";
+import { Say, tell } from "@/lib/say";
 import { db, field, uuid } from "@/lib/programs";
 import { parseBlocks } from "@/lib/curriculum";
 import { redirect } from "next/navigation";
@@ -8,7 +9,7 @@ import { revalidatePath } from "next/cache";
 function position(f: FormData) {
   const n = Number(f.get("position"));
   if (!Number.isInteger(n) || n < 1 || n > 99999)
-    throw Error("Invalid position");
+    throw new Say("The order must be a number from 1 to 99999.");
   return n;
 }
 function refresh(id: string) {
@@ -17,18 +18,21 @@ function refresh(id: string) {
   revalidatePath("/customer");
 }
 export async function saveModule(f: FormData) {
+  return tell(async () => {
   await requireAdmin();
   const id = uuid(f.get("program")),
     title = field(f, "title", 150),
     pos = position(f);
-  if (!title) throw Error("Name your module");
+  if (!title) throw new Say("Name your module");
   if (f.get("module"))
     await db()`update ella.program_modules set title=${title},position=${pos} where program_id=${id}::uuid and id=${uuid(f.get("module"))}::uuid`;
   else
     await db()`insert into ella.program_modules(program_id,title,position) values(${id}::uuid,${title},${pos})`;
   refresh(id);
+  });
 }
 export async function saveLesson(f: FormData) {
+  return tell(async () => {
   await requireAdmin();
   const id = uuid(f.get("program")),
     lesson = f.get("lesson") ? uuid(f.get("lesson")) : null;
@@ -45,7 +49,7 @@ export async function saveLesson(f: FormData) {
     !Number.isInteger(day) ||
     day < 1
   )
-    throw Error("Check the lesson title, content and day");
+    throw new Say("Check the lesson title, content and day");
   const rows =
     await db()`insert into ella.program_lessons(id,program_id,module_id,position,title,body,blocks,day)
  select coalesce(${lesson}::uuid,gen_random_uuid()),p.id,${moduleId}::uuid,${pos},${title},${body},${blocks}::jsonb,case when p.self_paced then 1 else ${day}::int end
@@ -53,8 +57,9 @@ export async function saveLesson(f: FormData) {
  and (${lesson}::uuid is null or exists(select 1 from ella.program_lessons where id=${lesson}::uuid and program_id=p.id))
  on conflict(id) do update set title=excluded.title,body=excluded.body,module_id=excluded.module_id,position=excluded.position,day=excluded.day,blocks=excluded.blocks
  where program_lessons.program_id=excluded.program_id returning id`;
-  if (!rows.length) throw Error("Invalid lesson or day");
+  if (!rows.length) throw new Say("That day is outside the program, or the lesson was removed.");
   refresh(id);
+  });
 }
 
 // Copy only curriculum and active resources. Never copy people, responses or scheduled meetings.

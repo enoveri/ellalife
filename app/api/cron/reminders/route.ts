@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const sessions = await s`with due as (
       select s.id, s.program_id, s.title, s.starts_at, s.venue
       from ella.program_sessions s join ella.programs p on p.id = s.program_id
-      where s.cancelled_at is null and p.published and s.starts_at > now() and s.starts_at <= now() + ${SOON}::interval),
+      where s.cancelled_at is null and s.starts_at > now() and s.starts_at <= now() + ${SOON}::interval),
     logged as (
       insert into ella.reminder_log (kind, ref, user_id)
       select 'session-soon', d.id::text, e.user_id
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
       select e.user_id as uid, s.starts_at
       from ella.program_sessions s join ella.programs p on p.id = s.program_id
       join ella.program_enrollments e on e.program_id = s.program_id
-      where s.cancelled_at is null and p.published and s.starts_at > now()
+      where s.cancelled_at is null and s.starts_at > now()
         and (s.starts_at at time zone 'Africa/Kampala')::date = (now() at time zone 'Africa/Kampala')::date
       union all
       select x.uid, a.starts_at

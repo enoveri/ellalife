@@ -1,4 +1,5 @@
 "use server";
+import {Say, tell} from "@/lib/say";
 import {revalidatePath} from "next/cache";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, uuid, field} from "@/lib/programs";
@@ -140,11 +141,13 @@ export async function recordPayment(f: FormData) {
 
 /** Saves the mobile money numbers members pay to. */
 export async function savePaymentSettings(f: FormData) {
+  return tell(async () => {
   const admin = await requireAdmin();
   const mtn = field(f, "mtn_number", 30), airtel = field(f, "airtel_number", 30);
-  for (const n of [mtn, airtel]) if (n && !PHONE.test(n)) throw Error("Enter phone numbers like 0772 123456 or +256 772 123456");
+  for (const n of [mtn, airtel]) if (n && !PHONE.test(n)) throw new Say("Enter phone numbers like 0772 123456 or +256 772 123456.");
   await db()`update ella.payment_settings set mtn_number = ${mtn}, mtn_name = ${field(f, "mtn_name", 100)},
     airtel_number = ${airtel}, airtel_name = ${field(f, "airtel_name", 100)}, instructions = ${field(f, "instructions", 600)},
     updated_at = now(), updated_by = ${admin.id}::uuid where id`;
   revalidatePath("/studio/payments");
+  });
 }

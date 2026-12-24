@@ -1,3 +1,4 @@
+import { SafeForm } from "@/components/safe-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -158,7 +159,7 @@ export default async function Target({
               {g.done} of {g.total} steps complete
             </p>
             {steps.map((x) => (
-              <form
+              <SafeForm
                 key={x.id}
                 action={x.cid ? toggleStep : changeTarget}
                 className="border-b border-black/10 pb-3"
@@ -193,10 +194,10 @@ export default async function Target({
                     </small>
                   </span>
                 </button>
-              </form>
+              </SafeForm>
             ))}
             {!g.completed_at && (
-              <form action={changeTarget} className="space-y-2">
+              <SafeForm action={changeTarget} clear className="space-y-2">
                 {hidden}
                 <input
                   className="ui-input"
@@ -217,9 +218,9 @@ export default async function Target({
                     Add step
                   </button>
                 </div>
-              </form>
+              </SafeForm>
             )}
-            <form action={changeTarget}>
+            <SafeForm action={changeTarget}>
               {hidden}
               <button
                 className="ui-link"
@@ -228,7 +229,7 @@ export default async function Target({
               >
                 {g.completed_at ? "Reopen target" : "Mark target achieved"}
               </button>
-            </form>
+            </SafeForm>
           </section>
           <section className={cbox}>
             <h2 className={heading}>Consultation history</h2>
@@ -252,7 +253,7 @@ export default async function Target({
             <summary className="cursor-pointer font-display text-2xl">
               My target details
             </summary>
-            <form action={changeTarget} className="space-y-3">
+            <SafeForm action={changeTarget} className="space-y-3">
               {hidden}
               {[
                 ["baseline", "Where am I today?"],
@@ -306,7 +307,7 @@ export default async function Target({
               <button className="ui-btn" name="op" value="edit">
                 Save details
               </button>
-            </form>
+            </SafeForm>
           </details>
           <section className={cbox + " scroll-mt-24"} id="checkin">
             <h2 className={heading}>
@@ -338,7 +339,7 @@ export default async function Target({
                 </div>
               ))}
             {!g.completed_at && (
-              <form
+              <SafeForm
                 action={changeTarget}
                 className="space-y-3"
                 key={reviews[0]?.id || "new"}
@@ -379,7 +380,7 @@ export default async function Target({
                 <button className="ui-btn" name="op" value="review">
                   Save check-in
                 </button>
-              </form>
+              </SafeForm>
             )}
           </section>
           <section className={cbox}>

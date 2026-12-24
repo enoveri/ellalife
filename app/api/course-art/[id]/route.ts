@@ -1,5 +1,5 @@
-import { db } from "@/lib/programs";
-import { getAdmin } from "@/lib/auth/admin";
+import { db, roomAccess } from "@/lib/programs";
+import { auth } from "@/lib/auth/server";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { flyer } from "@/lib/flyer";
@@ -18,8 +18,12 @@ export async function GET(
     return new Response(null, { status: 404 });
   const [p] =
     await db()`select p.title,p.category,p.price_ugx,p.duration_days,p.self_paced,p.published,encode(a.image,'base64') image from ella.programs p left join ella.program_art a on a.id=p.art_id where p.id=${id}::uuid`;
-  if (!p || (!p.published && !(await getAdmin())))
-    return new Response(null, { status: 404 });
+  if (!p) return new Response(null, { status: 404 });
+  if (!p.published) {
+    const { data } = await auth.getSession();
+    if (!data?.user || !(await roomAccess(data.user.id, id)))
+      return new Response(null, { status: 404 });
+  }
   const dir = process.cwd() + "/public/course-art/";
   const bytes = p.image
     ? Buffer.from(p.image, "base64")

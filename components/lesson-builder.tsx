@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Block, Kind, linked, kinds } from "@/lib/curriculum";
 import { saveLesson } from "@/app/studio/programs/curriculum";
+import { SafeForm } from "./safe-form";
 import { LessonContent } from "./lesson-content";
 
 export function Pace({
@@ -79,9 +80,9 @@ export function Builder({
     set(blocks.map((b, index) => (index === i ? { ...b, ...values } : b)));
   }
   return (
-    <form
-      onReset={(e) => e.preventDefault()}
+    <SafeForm
       action={saveLesson}
+      success="Lesson saved"
       className="mt-4 space-y-4"
     >
       <input type="hidden" name="program" value={program.id} />
@@ -243,6 +244,6 @@ export function Builder({
       <button className="ui-btn">
         {lesson ? "Save lesson" : "Add lesson"}
       </button>
-    </form>
+    </SafeForm>
   );
 }

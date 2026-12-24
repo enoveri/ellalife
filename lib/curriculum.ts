@@ -1,3 +1,4 @@
+import { Say } from "./say";
 export const kinds = {
   reading: "Reading",
   heading: "Section heading",
@@ -16,10 +17,10 @@ export const interactive = (k: Kind) =>
   ["task", "reflection", "rating"].includes(k);
 export function parseBlocks(value: string): Block[] {
   if (value.length > 120000)
-    throw Error("Split this lesson into shorter parts.");
+    throw new Say("Split this lesson into shorter parts.");
   const blocks = JSON.parse(value);
   if (!Array.isArray(blocks) || blocks.length > 60)
-    throw Error("Use up to 60 blocks.");
+    throw new Say("Use up to 60 blocks.");
   const ids = new Set();
   return blocks.map((b) => {
     if (
@@ -33,7 +34,7 @@ export function parseBlocks(value: string): Block[] {
       !b.text.trim() ||
       b.text.length > 12000
     )
-      throw Error("Invalid lesson block");
+      throw new Say("Invalid lesson block");
     ids.add(b.id);
     const result: Block = { id: b.id, kind: b.kind, text: b.text.trim() };
     if (linked(b.kind)) {
@@ -44,7 +45,7 @@ export function parseBlocks(value: string): Block[] {
         url.password ||
         url.href.length > 2000
       )
-        throw Error("Use a valid HTTPS link");
+        throw new Say("Use a valid HTTPS link");
       result.url = url.href;
     }
     return result;
@@ -60,7 +61,7 @@ export function answersFor(blocks: Block[], form: FormData) {
       (b.kind === "task" && v !== "yes") ||
       v.length > 5000
     )
-      throw Error("Invalid response");
+      throw new Say("Invalid response");
     answers[b.id] = v;
   }
   return answers;

@@ -15,3 +15,7 @@
   width: 0;
   height: 0;
 }
+
+/* Messages shown by SafeForm under a form. */
+.safe-note{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;font-weight:600;color:#5a6849}
+.safe-note[data-bad]{color:#a12338}

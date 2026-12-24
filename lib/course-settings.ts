@@ -1,5 +1,6 @@
 import "server-only";
 import sharp from "sharp";
+import { Say } from "./say";
 import { categories } from "./course-design";
 export async function settings(f: FormData) {
   const category = Number(f.get("category")),
@@ -12,17 +13,19 @@ export async function settings(f: FormData) {
     price > 100000000 ||
     (!price && f.get("fee") !== "free")
   )
-    throw Error("Select Free or enter a valid fee in UGX");
+    throw new Say("Select Free or enter a valid fee in UGX");
   const file = f.get("cover");
   let image: string | null = null;
   if (file instanceof File && file.size) {
-    if (file.size > 3145728) throw Error("Choose an image under 3 MB");
+    if (file.size > 3145728) throw new Say("Choose an image under 3 MB");
     const source = sharp(Buffer.from(await file.arrayBuffer()), {
       limitInputPixels: 40000000,
     });
-    const meta = await source.metadata();
+    const meta = await source.metadata().catch(() => {
+      throw new Say("That image couldn't be opened. Choose JPG, PNG or WebP");
+    });
     if (!["jpeg", "png", "webp"].includes(meta.format || ""))
-      throw Error("Choose JPG, PNG or WebP");
+      throw new Say("Choose JPG, PNG or WebP");
     image = (
       await source
         .rotate()

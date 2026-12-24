@@ -95,7 +95,7 @@ export async function book(f: FormData) {
         )[1]
       : await s`with claimed as (
  delete from ella.coaching_slots s using ella.programs p,ella.program_enrollments e,ella.consultation_pricing rate
- where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${program}::uuid and p.published and e.program_id=p.id and e.user_id=${user.id}::uuid
+ where rate.id and rate.version::text=${field(f, "quote", 40)} and p.id=${program}::uuid and e.program_id=p.id and e.user_id=${user.id}::uuid
  and ella.google_clear(s.starts_at,s.ends_at) and s.id=${slot}::uuid and s.starts_at>now()
  and not exists(select 1 from ella.program_sessions a where a.cancelled_at is null and a.starts_at<s.ends_at and a.ends_at>s.starts_at)
  returning s.*,nullif(rate.amount,0) as charge,p.title as program_title
