@@ -10,7 +10,7 @@ return <div className="ui-page mx-auto max-w-6xl space-y-6 px-4 pt-3 md:px-8">
       <p className="text-[15px] leading-relaxed text-[#785c58]">A thoughtfully selected piece for your everyday life, chosen to make your spaces and routines feel a little more intentional.</p>
       <AddToBag id={p.id} price={p.price}/>
       <div className="ui-list">
-        <div className="ui-row"><span className="ui-icon"><Smartphone size={19}/></span><span className="text-[14px]"><strong className="block font-semibold">Pay with Mobile Money</strong><span className="text-[#785c58]">MTN or Airtel at checkout; we confirm your payment.</span></span></div>
+        <div className="ui-row"><span className="ui-icon"><Smartphone size={19}/></span><span className="text-[14px]"><strong className="block font-semibold">Pay the way that suits you</strong><span className="text-[#785c58]">Cash on delivery, or Mobile Money when offered at checkout.</span></span></div>
         <div className="ui-row"><span className="ui-icon"><Truck size={19}/></span><span className="text-[14px]"><strong className="block font-semibold">Delivery arranged with you</strong><span className="text-[#785c58]">We confirm the delivery details after you order.</span></span></div>
         <div className="ui-row"><span className="ui-icon"><ShieldCheck size={19}/></span><span className="text-[14px]"><strong className="block font-semibold">Checked before it ships</strong><span className="text-[#785c58]">Specifications and colours are confirmed with you; styling props may not be included.</span></span></div>
       </div>

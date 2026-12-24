@@ -2,7 +2,7 @@
 import {revalidatePath} from "next/cache";
 import {db, member, uuid} from "@/lib/programs";
 import {products} from "@/lib/products";
-import {readPayment, paymentError, notifyAdmins, notifyAdminsOfPayment, ugx, orderNumber, payerLine} from "@/lib/payments";
+import {readPayment, networkClosed, paymentError, notifyAdmins, notifyAdminsOfPayment, ugx, orderNumber, payerLine} from "@/lib/payments";
 import {readDelivery, placeLine, type Delivery} from "@/lib/delivery";
 
 export type PayState = {ok?: boolean; error?: string};
@@ -18,6 +18,8 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
   } catch (e) {
     return {error: (e as Error).message};
   }
+  const closed = await networkClosed(p.network);
+  if (closed) return {error: closed};
   const s = db();
   let what = "";
   let amount = 0;
@@ -56,8 +58,8 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
       revalidatePath("/studio/consultations/" + ref);
     } else if (kind === "order") {
       const r = await s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
-        select ${u.id}::uuid, 'order', o.id, o.subtotal + o.delivery_fee, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction}
-        from ella.orders o
+        select ${u.id}::uuid, 'order', o.id, case when m.received < o.subtotal + o.delivery_fee then o.subtotal + o.delivery_fee - m.received else o.subtotal + o.delivery_fee end, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction}
+        from ella.orders o cross join lateral (select coalesce(sum(x.amount_ugx), 0) as received from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') m
         where o.id = ${ref}::uuid and o.user_id = ${u.id}::uuid and o.payment_status = 'Pending' and o.status <> 'Cancelled'
         returning amount_ugx`;
       if (!r[0]) return {error: "This order has no payment due."};
@@ -106,6 +108,8 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
   } catch (e) {
     return {error: (e as Error).message};
   }
+  const closed = p && await networkClosed(p.network);
+  if (closed) return {error: closed};
   const {delivery, error} = readDelivery(input.delivery);
   if (!delivery) return {error};
   const catalog = new Map(products.map(x => [x.id, x]));
@@ -155,4 +159,19 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
     await notifyAdmins(u.id, "New order: cash on delivery", `${who} placed order #${orderNumber(id)} for ${ugx(subtotal)}, to pay cash on delivery. Deliver to ${where}.`, "/studio/orders/" + id);
   }
   return {id};
+}
+
+/** A member cancels their own order, up to the moment Ella confirms it. */
+export async function cancelOrder(f: FormData) {
+  const u = await member();
+  const id = uuid(f.get("order"));
+  const s = db();
+  const rows = await s`with o as (update ella.orders set status = 'Cancelled', updated_at = now(), updated_by = ${u.id}::uuid
+      where id = ${id}::uuid and user_id = ${u.id}::uuid and status = 'Processing' returning id),
+    log as (insert into ella.audit_log (actor, entity, entity_id, action, detail) select ${u.id}::uuid, 'order', id, 'cancelled by the member', '{}'::jsonb from o)
+    select id, exists(select 1 from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status <> 'Rejected') as money from o`;
+  for (const path of ["/customer", "/customer/orders", "/customer/orders/" + id, "/studio/orders", "/studio/orders/" + id, "/studio/payments"]) revalidatePath(path);
+  revalidatePath("/studio", "layout");
+  if (!rows[0]) return;
+  await notifyAdmins(u.id, "Order cancelled", `${u.name || "A member"} cancelled order #${orderNumber(id)}.${rows[0].money ? " They had sent a payment: check it and arrange a refund." : ""}`, "/studio/orders/" + id);
 }

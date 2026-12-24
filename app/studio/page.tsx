@@ -16,11 +16,11 @@ export default async function StudioHome(){
       (select count(*)::int from ella.goal_consultations where status<>'Closed') as open_consults,
       (select count(distinct e.user_id)::int from ella.program_enrollments e) as members,
       (select count(*)::int from (select c.user_id from ella.daily_checkins c where c.day>=(now() at time zone 'Africa/Kampala')::date-14 group by c.user_id having min(c.mood)<=2) x) as low_mood,
-      (select count(*)::int from ella.orders where status not in ('Delivered','Cancelled')) as open_orders`,
+      (select count(*)::int from ella.orders o where o.status not in ('Delivered','Cancelled') or (o.status='Delivered' and o.payment_status='Pending') or (o.status='Cancelled' and o.payment_status<>'Refunded' and exists(select 1 from ella.payments x where x.kind='order' and x.ref_id=o.id and x.status<>'Rejected'))) as open_orders`,
     s`select * from (select 'session' as kind,s.id,s.title,p.title as sub,s.starts_at,s.program_id as ref from ella.program_sessions s join ella.programs p on p.id=s.program_id where s.cancelled_at is null and s.ends_at>now() and s.starts_at<now()+interval '7 days'
       union all select 'appointment',a.id,'Consultation · '||coalesce(pr.display_name,'Member'),c.goal_title,a.starts_at,a.consultation_id from ella.consultation_appointments a join ella.goal_consultations c on c.id=a.consultation_id left join ella.profiles pr on pr.user_id=c.user_id
       where a.status in ('Confirmed','Proposed') and a.ends_at>now() and a.starts_at<now()+interval '7 days') x order by starts_at limit 6`,
-    s`select o.id,o.status,o.payment_status,o.subtotal::text as subtotal,p.display_name from ella.orders o left join ella.profiles p on p.user_id=o.user_id order by o.created_at desc limit 5`,
+    s`select o.id,o.status,o.payment_status,(o.subtotal+o.delivery_fee)::text as subtotal,p.display_name from ella.orders o left join ella.profiles p on p.user_id=o.user_id order by o.created_at desc limit 5`,
   ]);
   const st=stats[0],name=String(me[0]?.display_name||u.name||"").split(" ")[0];
   const hour=Number(eat(new Date(),{hour:"2-digit",hour12:false})),greet=hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
@@ -28,7 +28,7 @@ export default async function StudioHome(){
     {n:st.payments,label:"Payments to confirm",href:"/studio/payments",Icon:Wallet},
     {n:st.requests,label:"New consultation requests",href:"/studio/consultations",Icon:MessageCircle},
     {n:st.low_mood,label:"Clients with a low mood lately",href:"/studio/clients",Icon:HeartPulse},
-    {n:st.open_orders,label:"Orders in progress",href:"/studio/orders",Icon:ShoppingBag},
+    {n:st.open_orders,label:"Orders to handle",href:"/studio/orders",Icon:ShoppingBag},
   ];
   const waiting=attention.reduce((a,x)=>a+Number(x.n),0);
   return <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 md:px-8">

@@ -3,10 +3,10 @@ import {notFound} from "next/navigation";
 import {Banknote, History, MapPin, Package, PencilLine, Smartphone, Wallet} from "lucide-react";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, uuid, date} from "@/lib/programs";
-import {ugx, orderNumber, payerLine} from "@/lib/payments";
+import {ugx, orderNumber, orderMoney, payerLine} from "@/lib/payments";
 import {mapsLink, placeLine, type Delivery} from "@/lib/delivery";
 import {cbox, cin, primary, secondary} from "@/lib/consultations";
-import {saveOrder} from "../actions";
+import {saveOrder, markRefunded} from "../actions";
 import {recordPayment} from "../../payments/actions";
 import {StudioFlash} from "@/components/studio-flash";
 import {AuditList} from "@/components/audit-list";
@@ -35,7 +35,9 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
   ]);
   const d = (o.delivery || {}) as Partial<Delivery>;
   const fee = Number(o.delivery_fee || 0);
-  const total = Number(o.subtotal) + fee;
+  const received = payments.filter(p => p.status === "Confirmed").reduce((n, p) => n + Number(p.amount_ugx), 0);
+  const money = orderMoney({...(o as {status: string; payment_status: string; subtotal: unknown; delivery_fee: unknown}), received}), total = money.total;
+  const waiting = payments.find(p => p.status === "Submitted");
   const map = mapsLink(d);
   const cod = o.payment_method === "cod";
   const pin = typeof d.lat === "number" && typeof d.lng === "number" ? `${d.lat}, ${d.lng}` : "";
@@ -49,12 +51,20 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
         <h1 className="font-display text-4xl">Order #{orderNumber(id)}</h1>
         <div className="flex flex-wrap gap-2 pt-1 text-sm">
           <span className="rounded-full bg-[#F6DAD5] px-3 py-1 font-semibold">{o.status}</span>
-          <span className={"rounded-full px-3 py-1 font-semibold " + (o.payment_status === "Paid" ? "bg-[#E3EED9]" : "bg-[#FFF2EC]")}>{o.payment_status === "Pending" ? "Unpaid" : o.payment_status}</span>
+          <span className={"rounded-full px-3 py-1 font-semibold " + (o.payment_status === "Paid" ? "bg-[#E3EED9]" : "bg-[#FFF2EC]")}>{money.refund ? "Refund due" : money.part && money.due ? `${ugx(money.due)} left to pay` : o.payment_status === "Pending" ? "Unpaid" : o.payment_status}</span>
           <span className="flex items-center gap-1 rounded-full bg-[#FFF2EC] px-3 py-1 font-semibold">{cod ? <><Banknote size={14} /> Cash on delivery</> : <><Smartphone size={14} /> Mobile money</>}</span>
           <span className="rounded-full bg-[#FFF2EC] px-3 py-1 font-semibold">{ugx(total)}</span>
         </div>
       </header>
       <StudioFlash error={q.error} saved={q.saved} />
+      {money.refund > 0 && (
+        <form action={markRefunded} className="space-y-3 rounded-2xl border border-[#9D4455] bg-white p-4 text-sm">
+          <input type="hidden" name="order" value={id} />
+          <p><strong>Refund due: {ugx(money.refund)}.</strong> This order was cancelled after the member paid. Send the money back, then mark it here and they will be told.</p>
+          <button className={secondary}>I have refunded {ugx(money.refund)}</button>
+        </form>
+      )}
+      {waiting && o.status === "Cancelled" && <p role="status" className="rounded-2xl border border-[#9D4455] bg-white p-4 text-sm"><strong>A payment of {ugx(waiting.amount_ugx)} is waiting.</strong> The order is cancelled, so check it in <Link className="underline" href="/studio/payments">Payments</Link>. If the money arrived, confirm it and then refund it here.</p>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-5">
@@ -74,7 +84,7 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
           <form action={saveOrder} className={cbox}>
             <input type="hidden" name="order" value={id} />
             <h2 className={h2}><PencilLine size={22} /> Edit order</h2>
-            <p className="text-sm text-[#785c58]">Change anything here. The member is notified when the status changes, and every change is kept in the history below.</p>
+            <p className="text-sm text-[#785c58]">Change anything here. The member is notified when the status or the amount to pay changes, and every change is kept in the history below.</p>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">Order status
@@ -132,6 +142,8 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
             <p className="flex justify-between border-t border-[#E8BAB9] pt-2 text-sm"><span>Subtotal</span><span>{ugx(o.subtotal)}</span></p>
             <p className="flex justify-between text-sm"><span>Delivery</span><span>{fee ? ugx(fee) : "not set"}</span></p>
             <p className="flex justify-between font-bold"><span>Total</span><span>{ugx(total)}</span></p>
+            {received > 0 && <p className="flex justify-between text-sm"><span>Received</span><span>{ugx(received)}</span></p>}
+            {money.part && money.due > 0 && <p className="flex justify-between text-sm font-bold text-[#9D4455]"><span>Left to pay</span><span>{ugx(money.due)}</span></p>}
           </div>
 
           <div className={cbox}>
@@ -149,8 +161,9 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
               <form action={recordPayment} className="space-y-3 pt-2">
                 <input type="hidden" name="for" value={"order:" + id} />
                 <input type="hidden" name="back" value={back} />
-                <ManualPaymentFields d={{method: cod ? "cash" : "momo", payer_name: d.name, payer_phone: d.phone}} amountHint={String(total)} />
-                <p className="text-xs text-[#785c58]">Leave the amount blank to use the order total ({ugx(total)}). This marks the order paid.</p>
+                <ManualPaymentFields d={{method: cod ? "cash" : "momo", network: cod ? null : payments.find(p => p.network)?.network, payer_name: d.name, payer_phone: d.phone}} amountHint={String(money.due || total)} />
+                {waiting && <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="separate" className="mt-1" /> This is a different payment from the {ugx(waiting.amount_ugx)} waiting to be confirmed</label>}
+                <p className="text-xs text-[#785c58]">Leave the amount blank to use {money.part ? "what is left" : "the order total"} ({ugx(money.due || total)}). The order is marked paid once the full total is in.</p>
                 <button className={secondary + " w-full"}>Record payment</button>
               </form>
             </details>

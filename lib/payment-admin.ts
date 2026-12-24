@@ -1,7 +1,7 @@
 import "server-only";
 import {revalidatePath} from "next/cache";
 import {db, field} from "@/lib/programs";
-import {PHONE, TRANSACTION} from "@/lib/payments";
+import {PHONE, TRANSACTION, orderMoney, ugx} from "@/lib/payments";
 import {deliverNotifications} from "@/lib/notification-deliver";
 
 // Ella's manual overrides: recording payments herself, editing payments and
@@ -18,7 +18,7 @@ export function audit(s: Sql, actor: string, entity: Entity, id: string, action:
 
 /**
  * A query that unlocks what a confirmed payment was for: program access (and its
- * request approved) or a paid order. Consultations need nothing more: their paid
+ * request approved) or, once the full total is in, a paid order. Consultations need nothing more: their paid
  * state is the confirmed payment itself. Does nothing unless the payment is Confirmed.
  */
 export function paymentEffects(s: Sql, payment: string, admin: string) {
@@ -31,18 +31,30 @@ export function paymentEffects(s: Sql, payment: string, admin: string) {
       select ref_id, user_id from p where kind = 'program' on conflict do nothing returning program_id)
     update ella.orders o set payment_status = 'Paid', status = case when o.status = 'Processing' then 'Confirmed' else o.status end,
       updated_at = now(), updated_by = ${admin}::uuid
-    from p where p.kind = 'order' and o.id = p.ref_id and o.payment_status <> 'Paid'`;
+    from p cross join lateral (select sum(x.amount_ugx) as received from ella.payments x where x.kind = 'order' and x.ref_id = p.ref_id and x.status = 'Confirmed') m
+    where p.kind = 'order' and o.id = p.ref_id and o.payment_status = 'Pending' and m.received >= o.subtotal + o.delivery_fee`;
 }
 
 /**
- * A query that undoes a paid order when its last confirmed payment stops counting.
+ * A query that undoes a paid order when its confirmed payments no longer cover the total.
+ * Run it only when a payment's amount or status changed.
  * Program access is left alone: Ella removes it herself from the client's profile.
  */
-export function unpayOrderIfNoPayment(s: Sql, payment: string, admin: string) {
+export function unpayOrderIfShort(s: Sql, payment: string, admin: string) {
   return s`update ella.orders o set payment_status = 'Pending', updated_at = now(), updated_by = ${admin}::uuid
     from ella.payments p
     where p.id = ${payment}::uuid and p.kind = 'order' and o.id = p.ref_id and o.payment_status = 'Paid'
-      and not exists (select 1 from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed')`;
+      and coalesce((select sum(x.amount_ugx) from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed'), 0) < o.subtotal + o.delivery_fee`;
+}
+
+/** What to tell a member once a payment for their order is confirmed: all paid, some left, or a refund. */
+export async function orderPaidMessage(order: string) {
+  const [o] = await db()`select o.*, (select coalesce(sum(x.amount_ugx), 0) from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') as received
+    from ella.orders o where o.id = ${order}::uuid`;
+  const m = o ? orderMoney(o as Parameters<typeof orderMoney>[0]) : null;
+  if (m?.refund) return `Ella received ${ugx(m.refund)} for this order, but the order was cancelled. She will be in touch about your refund.`;
+  if (m?.part && m.due) return `Ella received ${ugx(m.received)}. ${ugx(m.due)} is left to pay for this order.`;
+  return "Your payment is confirmed. Ella will be in touch about delivery.";
 }
 
 export function pathFor(kind: string, ref: string) {

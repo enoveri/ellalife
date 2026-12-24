@@ -3,8 +3,8 @@ import {revalidatePath} from "next/cache";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, uuid, field} from "@/lib/programs";
 import {redirect} from "next/navigation";
-import {PHONE, paymentError} from "@/lib/payments";
-import {audit, paymentEffects, unpayOrderIfNoPayment, notifyMember, pathFor, refreshPayments, readManualPayment} from "@/lib/payment-admin";
+import {PHONE, paymentError, ugx} from "@/lib/payments";
+import {audit, paymentEffects, unpayOrderIfShort, orderPaidMessage, notifyMember, pathFor, refreshPayments, readManualPayment} from "@/lib/payment-admin";
 
 /** Where to send Ella back to after a form, with an error message if something was wrong. */
 function back(f: FormData, error?: string): never {
@@ -15,9 +15,9 @@ function back(f: FormData, error?: string): never {
 
 const CONFIRMED: Record<string, string> = {
   program: "Your payment is confirmed and your program is ready.",
-  order: "Your payment is confirmed. Ella will be in touch about delivery.",
-  consultation: "Your consultation payment is confirmed.",
+  consultation: "Your consultation payment is confirmed. Open it to see your next step.",
 };
+const confirmedText = async (kind: string, ref: string) => kind === "order" ? orderPaidMessage(ref) : CONFIRMED[kind];
 
 /** Confirms a payment and unlocks what it was for: program access, a paid consultation, or a confirmed order. */
 export async function confirmPayment(f: FormData) {
@@ -32,7 +32,7 @@ export async function confirmPayment(f: FormData) {
   const p = rows[0];
   if (!p) return;
   refreshPayments(p.kind, p.ref_id, p.user_id);
-  await notifyMember(p.user_id, "Payment confirmed", CONFIRMED[p.kind], pathFor(p.kind, p.ref_id));
+  await notifyMember(p.user_id, "Payment confirmed", await confirmedText(p.kind, p.ref_id), pathFor(p.kind, p.ref_id));
 }
 
 /** Rejects a payment that can't be found on the phone; the member is told why and can submit again. */
@@ -82,7 +82,7 @@ export async function editPayment(f: FormData) {
           updated_at = now(), updated_by = ${admin.id}::uuid
         where id = ${id}::uuid`,
       paymentEffects(s, id, admin.id),
-      unpayOrderIfNoPayment(s, id, admin.id),
+      ...(changed.amount_ugx || changed.status ? [unpayOrderIfShort(s, id, admin.id)] : []),
       audit(s, admin.id, "payment", id, "edited", changed),
       ...(before.kind === "order" ? [audit(s, admin.id, "order", before.ref_id, "payment edited", {payment: id, ...changed})] : []),
     ]);
@@ -90,7 +90,7 @@ export async function editPayment(f: FormData) {
     back(f, paymentError(e) || "That change couldn't be saved.");
   }
   refreshPayments(before.kind, before.ref_id, before.user_id);
-  if (reviewed && status === "Confirmed") await notifyMember(before.user_id, "Payment confirmed", CONFIRMED[before.kind], pathFor(before.kind, before.ref_id));
+  if (reviewed && status === "Confirmed") await notifyMember(before.user_id, "Payment confirmed", await confirmedText(before.kind, before.ref_id), pathFor(before.kind, before.ref_id));
   back(f);
 }
 
@@ -109,9 +109,14 @@ export async function recordPayment(f: FormData) {
   const item = (await s`
     select p.id, null::uuid as user_id, p.price_ugx as due from ella.programs p where ${kind} = 'program' and p.id = ${ref}::uuid
     union all select c.id, c.user_id, c.fee_ugx from ella.goal_consultations c where ${kind} = 'consultation' and c.id = ${ref}::uuid
-    union all select o.id, o.user_id, o.subtotal + o.delivery_fee from ella.orders o where ${kind} = 'order' and o.id = ${ref}::uuid`)[0];
+    union all select o.id, o.user_id, case when m.received < o.subtotal + o.delivery_fee then o.subtotal + o.delivery_fee - m.received else o.subtotal + o.delivery_fee end
+      from ella.orders o cross join lateral (select coalesce(sum(x.amount_ugx), 0) as received from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') m
+      where ${kind} = 'order' and o.id = ${ref}::uuid`)[0];
   const user = kind === "program" ? uuid(f.get("user")) : String(item?.user_id || "");
   if (!item || !user) back(f, "That item no longer exists.");
+  // The member may have sent the same money in already: recording it again would count it twice.
+  const [waiting] = await s`select amount_ugx from ella.payments where kind = ${kind} and ref_id = ${ref}::uuid and user_id = ${user}::uuid and status = 'Submitted'`;
+  if (waiting && f.get("separate") !== "on") back(f, `This member already sent ${ugx(waiting.amount_ugx)} for this, and it is waiting for you in Payments. Confirm that one, or tick "This is a different payment" to record another.`);
   const amount = m.amount ?? Number(item.due || 0);
   if (!(amount > 0)) back(f, "Enter the amount received.");
   const id = crypto.randomUUID();
@@ -129,7 +134,7 @@ export async function recordPayment(f: FormData) {
     back(f, paymentError(e) || "That payment couldn't be saved.");
   }
   refreshPayments(kind, ref, user);
-  await notifyMember(user, "Payment received", CONFIRMED[kind], pathFor(kind, ref));
+  await notifyMember(user, "Payment received", await confirmedText(kind, ref), pathFor(kind, ref));
   back(f);
 }
 

@@ -4,7 +4,7 @@ import {requireAdmin} from "@/lib/auth/admin";
 import {db, uuid, date} from "@/lib/programs";
 import {cbox, cin, primary} from "@/lib/consultations";
 import {recentCheckins, streak, todayEAT, shortDay, mood as moodOf, energyLabel} from "@/lib/checkins";
-import {ugx, orderNumber} from "@/lib/payments";
+import {ugx, orderNumber, orderMoney} from "@/lib/payments";
 import {CheckinChart} from "@/components/checkin-chart";
 import {addClientNote, deleteClientNote, grantProgramAccess, removeProgramAccess} from "../actions";
 import {recordPayment} from "../../payments/actions";
@@ -49,7 +49,7 @@ export default async function Client({params, searchParams}: {params: Promise<{i
       left join ella.programs pr on x.kind = 'program' and pr.id = x.ref_id
       left join ella.goal_consultations c on x.kind = 'consultation' and c.id = x.ref_id
       where x.user_id = ${id}::uuid order by x.created_at desc limit 15`,
-    s`select id, status, payment_status, payment_method, subtotal, delivery_fee, created_at from ella.orders where user_id = ${id}::uuid order by created_at desc limit 10`,
+    s`select o.id, o.status, o.payment_status, o.payment_method, o.subtotal, o.delivery_fee, o.created_at, (select coalesce(sum(x.amount_ugx), 0) from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') as received from ella.orders o where o.user_id = ${id}::uuid order by o.created_at desc limit 10`,
     s`select n.id, n.body, n.created_at, a.display_name as author from ella.client_notes n
       left join ella.profiles a on a.user_id = n.author_id where n.client_id = ${id}::uuid order by n.created_at desc limit 100`,
     // Only entries the member chose to share. Private entries are never read here.
@@ -60,8 +60,8 @@ export default async function Client({params, searchParams}: {params: Promise<{i
   const enrolled = new Set(programs.map(x => String(x.id)));
   const back = "/studio/clients/" + id;
   const owed = [
-    ...orders.filter(o => o.payment_status !== "Paid" && o.status !== "Cancelled")
-      .map(o => ({v: "order:" + o.id, label: `Order #${orderNumber(String(o.id))} · ${ugx(Number(o.subtotal) + Number(o.delivery_fee || 0))}${o.payment_method === "cod" ? " · cash on delivery" : ""}`})),
+    ...orders.filter(o => o.payment_status === "Pending" && o.status !== "Cancelled")
+      .map(o => ({v: "order:" + o.id, label: `Order #${orderNumber(String(o.id))} · ${ugx(orderMoney(o as unknown as Parameters<typeof orderMoney>[0]).due)}${o.payment_method === "cod" ? " · cash on delivery" : ""}`})),
     ...consultations.filter(c => c.fee_ugx && !c.paid).map(c => ({v: "consultation:" + c.id, label: `Consultation: ${c.goal_title} · ${ugx(c.fee_ugx)}`})),
     ...catalog.filter(x => !enrolled.has(String(x.id)) && Number(x.price_ugx) > 0).map(x => ({v: "program:" + x.id, label: `Program: ${x.title} · ${ugx(x.price_ugx)}`})),
   ];
@@ -223,7 +223,7 @@ export default async function Client({params, searchParams}: {params: Promise<{i
             ))}
             {orders.map(o => (
               <Link key={o.id} href={"/studio/orders/" + o.id} className="block border-t border-[#E8BAB9] pt-2 text-sm">
-                <span className="underline">Order #{orderNumber(String(o.id))}</span> · {ugx(Number(o.subtotal) + Number(o.delivery_fee || 0))} · {o.status}{o.payment_status === "Pending" ? (o.payment_method === "cod" ? " · cash on delivery, unpaid" : " · unpaid") : ""}
+                <span className="underline">Order #{orderNumber(String(o.id))}</span> · {ugx(Number(o.subtotal) + Number(o.delivery_fee || 0))} · {o.status}{o.status === "Cancelled" ? "" : o.payment_status === "Pending" ? (o.payment_method === "cod" ? " · cash on delivery, unpaid" : " · unpaid") : ""}
               </Link>
             ))}
             {owed.length > 0 && (
@@ -236,6 +236,7 @@ export default async function Client({params, searchParams}: {params: Promise<{i
                     <select name="for" required className={cin}>{owed.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}</select>
                   </label>
                   <ManualPaymentFields d={{payer_name: p.display_name, payer_phone: p.phone}} amountHint="Leave blank for the full price" />
+                  <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="separate" className="mt-1" /> This is a different payment from one already waiting to be confirmed</label>
                   <p className="text-xs text-[#785c58]">It counts as confirmed straight away: programs open, orders are marked paid, and the client is notified.</p>
                   <button className={secondary + " w-full"}>Record payment</button>
                 </form>

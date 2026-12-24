@@ -4,6 +4,7 @@ import {redirect} from "next/navigation";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db, uuid, field} from "@/lib/programs";
 import {audit, notifyMember} from "@/lib/payment-admin";
+import {orderMoney, orderNumber, ugx} from "@/lib/payments";
 
 const STATUSES = ["Processing", "Confirmed", "Dispatched", "Delivered", "Cancelled"];
 const PAYMENT = ["Pending", "Paid", "Refunded"];
@@ -11,7 +12,6 @@ const MESSAGES: Record<string, string> = {
   Confirmed: "Your order is confirmed.",
   Dispatched: "Your order is on its way.",
   Delivered: "Your order has been delivered. Enjoy!",
-  Cancelled: "Your order was cancelled. Contact Ella if you have questions.",
 };
 
 function refresh(id: string) {
@@ -24,6 +24,12 @@ function refresh(id: string) {
 
 async function tellMember(user: string, id: string, status: string) {
   if (status === "Processing") return;
+  if (status === "Cancelled") {
+    const [m] = await db()`select coalesce(sum(amount_ugx) filter (where status = 'Confirmed'), 0) as received, count(*) filter (where status = 'Submitted')::int as waiting
+      from ella.payments where kind = 'order' and ref_id = ${id}::uuid`;
+    const money = Number(m.received) ? ` Ella will arrange your refund of ${ugx(m.received)}.` : m.waiting ? " Ella will check the payment you sent and refund it." : " Contact Ella if you have questions.";
+    return notifyMember(user, "Order cancelled", "Your order was cancelled." + money, "/customer/orders/" + id);
+  }
   await notifyMember(user, "Order " + status.toLowerCase(), MESSAGES[status] || "Your order was updated.", "/customer/orders/" + id);
 }
 
@@ -42,6 +48,25 @@ export async function updateOrderStatus(f: FormData) {
   ]);
   refresh(id);
   await tellMember(before.user_id, id, status);
+}
+
+/** Ella has sent the money back for a cancelled order. */
+export async function markRefunded(f: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid(f.get("order"));
+  const s = db();
+  const [o] = await s`select o.*, (select coalesce(sum(x.amount_ugx), 0) from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') as received
+    from ella.orders o where o.id = ${id}::uuid`;
+  const refund = o ? orderMoney(o as Parameters<typeof orderMoney>[0]).refund : 0;
+  if (refund) {
+    await s.transaction([
+      s`update ella.orders set payment_status = 'Refunded', updated_at = now(), updated_by = ${admin.id}::uuid where id = ${id}::uuid`,
+      audit(s, admin.id, "order", id, "refunded", {amount: refund}),
+    ]);
+    refresh(id);
+    await notifyMember(o.user_id, "Refund sent", `Ella has refunded ${ugx(refund)} for order #${orderNumber(id)}.`, "/customer/orders/" + id);
+  }
+  redirect(`/studio/orders/${id}?saved=1`);
 }
 
 const text = (f: FormData, k: string, n: number) => field(f, k, n).replace(/[ \t]+/g, " ");
@@ -72,7 +97,7 @@ export async function saveOrder(f: FormData) {
   const items = await s`select product_id, quantity, unit_price from ella.order_items where order_id = ${id}::uuid`;
 
   const status = String(f.get("status"));
-  const paymentStatus = String(f.get("payment_status"));
+  let paymentStatus = String(f.get("payment_status"));
   const method = f.get("payment_method") === "cod" ? "cod" : "momo";
   const fee = num(f.get("delivery_fee") || "0");
   if (!STATUSES.includes(status) || !PAYMENT.includes(paymentStatus)) go("Choose a status.");
@@ -98,6 +123,17 @@ export async function saveOrder(f: FormData) {
   if (!kept.length) go("An order needs at least one item. To drop the whole order, set its status to Cancelled.");
   const subtotal = kept.reduce((n, l) => n + l.qty * l.price, 0);
 
+  // Keep "Paid" honest: a higher total leaves a balance to pay, a lower one can settle the order.
+  const total = subtotal + fee, oldTotal = Number(o.subtotal) + Number(o.delivery_fee);
+  const [money] = await s`select coalesce(sum(amount_ugx) filter (where status = 'Confirmed'), 0) as received, (array_agg(id) filter (where status = 'Submitted'))[1] as waiting
+    from ella.payments where kind = 'order' and ref_id = ${id}::uuid`;
+  const received = Number(money.received);
+  const nowPaid = paymentStatus === "Paid" && o.payment_status !== "Paid";
+  if (paymentStatus === o.payment_status && received > 0) {
+    if (paymentStatus === "Paid" && total > oldTotal && received < total) paymentStatus = "Pending";
+    else if (paymentStatus === "Pending" && total < oldTotal && received >= total) paymentStatus = "Paid";
+  }
+
   const changed: Record<string, unknown> = {};
   const diff = (k: string, from: unknown, to: unknown) => { if (JSON.stringify(from ?? "") !== JSON.stringify(to ?? "")) changed[k] = {from: from ?? null, to}; };
   diff("status", o.status, status);
@@ -122,10 +158,23 @@ export async function saveOrder(f: FormData) {
         delivery_fee = ${fee}, subtotal = ${subtotal}, delivery = ${JSON.stringify(delivery)}::jsonb, admin_note = ${note},
         updated_at = now(), updated_by = ${admin.id}::uuid
       where id = ${id}::uuid`,
+    // Marking an order paid is also kept as a payment, so the totals always match.
+    ...(nowPaid && !received && money.waiting ? [
+      s`update ella.payments set status = 'Confirmed', reviewed_at = now(), reviewed_by = ${admin.id}::uuid where id = ${money.waiting}::uuid and status = 'Submitted'`,
+      audit(s, admin.id, "payment", money.waiting, "confirmed with the order", {}),
+    ] : nowPaid && !received && total > 0 ? [
+      s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, payer_name, payer_phone, status, review_note, reviewed_at, reviewed_by, recorded_by)
+        values (${o.user_id}::uuid, 'order', ${id}::uuid, ${total}, ${method === "cod" ? "cash" : "other"}, ${delivery.name}, ${delivery.phone || null}, 'Confirmed', 'Marked paid on the order', now(), ${admin.id}::uuid, ${admin.id}::uuid)`,
+    ] : []),
     audit(s, admin.id, "order", id, "edited", changed),
   ]);
   refresh(id);
+  revalidatePath("/studio/payments");
   if (status !== o.status) await tellMember(o.user_id, id, status);
+  if (total !== oldTotal && paymentStatus === "Pending" && status !== "Cancelled") {
+    const m = orderMoney({status, payment_status: paymentStatus, subtotal, delivery_fee: fee, received});
+    await notifyMember(o.user_id, "Your order total changed", `Order #${orderNumber(id)} now comes to ${ugx(total)}${fee ? `, including ${ugx(fee)} for delivery` : ""}.${m.part ? ` You have paid ${ugx(received)}, so ${ugx(m.due)} is left to pay.` : ""}`, "/customer/orders/" + id);
+  }
   if (paymentStatus === "Paid" && o.payment_status !== "Paid") await notifyMember(o.user_id, "Payment received", "Ella marked your order as paid. Thank you!", "/customer/orders/" + id);
   go();
 }

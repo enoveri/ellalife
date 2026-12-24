@@ -27,6 +27,26 @@ export function networks(s: Settings): Network[] {
 export const ugx = (n: unknown) => "UGX " + Number(n).toLocaleString("en-US");
 export const orderNumber = (id: string) => id.slice(0, 8).toUpperCase();
 
+/**
+ * Where the money stands on a shop order. `received` is the sum of its confirmed payments.
+ * due: what the member still has to pay. refund: money to send back because the order was cancelled.
+ * "Paid" set by Ella settles the order whatever was received, e.g. when she gives a discount.
+ */
+export function orderMoney(o: {status: string; payment_status: string; subtotal: unknown; delivery_fee: unknown; received: unknown}) {
+  const total = Number(o.subtotal) + Number(o.delivery_fee || 0), received = Number(o.received || 0);
+  const part = received > 0 && received < total;
+  return {
+    total, received, part,
+    due: o.payment_status !== "Pending" || o.status === "Cancelled" ? 0 : part ? total - received : total,
+    refund: o.status === "Cancelled" && o.payment_status !== "Refunded" ? received : 0,
+  };
+}
+
+/** Says so when members can't pay to this network, because Ella has not set a number for it. */
+export async function networkClosed(network: string) {
+  return networks(await paymentSettings()).some(n => n.network === network) ? null : `${network} payments aren't available right now. Please choose another way to pay.`;
+}
+
 export const PHONE = /^\+?[0-9][0-9 ()-]{7,19}$/;
 export const TRANSACTION = /^[A-Za-z0-9][A-Za-z0-9.\-]{3,39}$/;
 

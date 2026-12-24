@@ -25,7 +25,6 @@ const tick=()=>{try{navigator.vibrate?.(6)}catch{}};
 function parentOf(path:string):string|null{
   if(path==="/bag")return "/shop";
   if(path==="/checkout")return "/bag";
-  if(/^\/customer\/orders\//.test(path))return "/customer";
   if(/^\/(customer|programs|shop)\/.+/.test(path))return path.replace(/\/[^/]+$/,"");
   return null;
 }
@@ -38,7 +37,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
   const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/install"||path==="/notifications"||path==="/terms"||path==="/privacy"||/^\/customer\/.+/.test(path);
   const active=(url:string)=>url==="/"?path==="/":url==="/account"?path.startsWith("/account")||customer:path.startsWith(url);
   const current=tabs.findIndex(t=>active(t.url));
-  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":path==="/terms"?"Terms":path==="/privacy"?"Privacy":tabs[current]?.label||"Ella";
+  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path==="/customer/orders"?"My orders":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":path==="/terms"?"Terms":path==="/privacy"?"Privacy":tabs[current]?.label||"Ella";
 
   useEffect(()=>{setOpen(false)},[path]);
   useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[path]);

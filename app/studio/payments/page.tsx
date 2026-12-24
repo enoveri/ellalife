@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 type Row = {
   id: string; user_id: string; kind: string; ref_id: string; amount_ugx: string; method: string; network: string | null; payer_phone: string | null; payer_name: string; transaction_id: string | null; recorded_by: string | null;
   status: string; review_note: string; created_at: string; reviewed_at: string | null; member: string | null; member_phone: string | null;
-  program: string | null; goal: string | null; reviewer: string | null;
+  program: string | null; goal: string | null; reviewer: string | null; order_status: string | null;
 };
 
 function what(r: Row) {
@@ -27,11 +27,12 @@ export default async function Payments({searchParams}: {searchParams: Promise<Re
   const q = await searchParams;
   const s = db();
   const cols = s`select p.*, m.display_name as member, m.phone as member_phone, pr.title as program,
-      c.goal_title as goal, rv.display_name as reviewer
+      c.goal_title as goal, rv.display_name as reviewer, o.status as order_status
     from ella.payments p
     left join ella.profiles m on m.user_id = p.user_id
     left join ella.programs pr on p.kind = 'program' and pr.id = p.ref_id
     left join ella.goal_consultations c on p.kind = 'consultation' and c.id = p.ref_id
+    left join ella.orders o on p.kind = 'order' and o.id = p.ref_id
     left join ella.profiles rv on rv.user_id = coalesce(p.recorded_by, p.reviewed_by)`;
   const [open, done, settings] = await Promise.all([
     s`${cols} where p.status = 'Submitted' order by p.created_at limit 200`,
@@ -72,6 +73,7 @@ export default async function Payments({searchParams}: {searchParams: Promise<Re
                 <div><dt className="inline text-[#785c58]">Member: </dt><dd className="inline"><Link className="underline" href={"/studio/clients/" + r.user_id}>{r.member || "Ella member"}</Link>{r.member_phone ? " · " + r.member_phone : ""}</dd></div>
                 <div><dt className="inline text-[#785c58]">For: </dt><dd className="inline"><Link className="underline" href={w.href}>{w.text}</Link></dd></div>
               </dl>
+              {r.order_status === "Cancelled" && <p role="status" className="rounded-xl bg-[#F6DAD5] p-3 text-sm"><strong>This order was cancelled.</strong> Confirm only if the money arrived. The order will then show a refund to send.</p>}
               <div className="grid gap-2">
                 <form action={confirmPayment}>
                   <input type="hidden" name="payment" value={r.id} />
