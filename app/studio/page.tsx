@@ -44,7 +44,7 @@ export default async function StudioHome(){
       {href:"/studio/consultations",label:"Consultations",sub:`${st.open_consults} open`,Icon:MessageCircle},
       {href:"/studio/notifications",label:"Notifications",sub:"Your alerts",Icon:Bell},
       {href:"/studio/users",label:"Users & admins",sub:"Accounts and access",Icon:UserCog},
-      {href:"/studio/workspace",label:"Store workspace (demo)",sub:"Product, event and newsletter drafts",Icon:Store},
+      {href:"/studio/shop",label:"Shop",sub:"Products, prices, photos and stock",Icon:Store},
     ].map(({href,label,sub,Icon})=><Link key={href} href={href} className="ui-row"><span className="ui-icon"><Icon size={19}/></span><span className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold">{label}</strong><small className="block text-[13px] text-[#785c58]">{sub}</small></span><ChevronRight size={17} className="text-[#A08A85]"/></Link>)}</div></div>
   </section>;
 }

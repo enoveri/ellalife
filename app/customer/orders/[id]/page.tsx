@@ -22,7 +22,7 @@ export default async function Order({params}: {params: Promise<{id: string}>}) {
       exists(select 1 from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Submitted') as waiting
     from ella.orders o where o.id = ${id}::uuid and o.user_id = ${u.id}::uuid`)[0];
   if (!o) notFound();
-  const items = await s`select coalesce(p.name, i.product_id) as name, i.quantity, i.unit_price
+  const items = await s`select coalesce(i.name, p.name, i.product_id) as name, i.quantity, i.unit_price
     from ella.order_items i left join ella.products p on p.id = i.product_id where i.order_id = ${id}::uuid order by p.name`;
   const d = (o.delivery || {}) as Partial<Delivery>;
   const step = STEPS.indexOf(o.status);

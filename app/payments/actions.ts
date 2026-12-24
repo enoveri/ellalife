@@ -1,7 +1,6 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {db, member, uuid} from "@/lib/programs";
-import {products} from "@/lib/products";
 import {readPayment, networkClosed, paymentError, notifyAdmins, notifyAdminsOfPayment, ugx, orderNumber, payerLine} from "@/lib/payments";
 import {readDelivery, placeLine, type Delivery} from "@/lib/delivery";
 
@@ -84,6 +83,8 @@ export async function submitPayment(_: PayState, f: FormData): Promise<PayState>
 export type OrderInput = {
   requestKey: string;
   lines: {id: string; qty: number}[];
+  /** The subtotal the member saw, so a price that changed meanwhile is never charged silently. */
+  expected?: number;
   delivery: Partial<Delivery>;
   method: "momo" | "cod";
   pay?: {network: string; phone: string; name: string; transaction: string};
@@ -91,7 +92,7 @@ export type OrderInput = {
 
 /** Creates a shop order. Paid by mobile money now (with the payer's details) or cash on delivery.
  * Prices always come from the server. */
-export async function placeOrder(input: OrderInput): Promise<{id?: string; error?: string}> {
+export async function placeOrder(input: OrderInput): Promise<{id?: string; error?: string; changed?: boolean}> {
   const u = await member();
   const method = input.method === "cod" ? "cod" : "momo";
   let key: string, p: ReturnType<typeof readPayment> | null = null;
@@ -112,27 +113,35 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
   if (closed) return {error: closed};
   const {delivery, error} = readDelivery(input.delivery);
   if (!delivery) return {error};
-  const catalog = new Map(products.map(x => [x.id, x]));
+  const s = db();
+  const wanted = (Array.isArray(input.lines) ? input.lines : []).slice(0, 100).map(l => String(l?.id));
+  const catalog = new Map((await s`select id, name, price, stock from ella.products where status = 'Published' and id = any(${wanted}::text[])`).map(x => [String(x.id), x]));
   const merged = new Map<string, number>();
   for (const l of Array.isArray(input.lines) ? input.lines : []) {
     const qty = Math.floor(Number(l?.qty));
-    if (!catalog.has(String(l?.id)) || !(qty >= 1 && qty <= 99)) return {error: "Your bag has an item that is no longer available. Please review your bag."};
+    if (!catalog.has(String(l?.id)) || !(qty >= 1 && qty <= 99)) return {error: "Your bag has an item that is no longer available. Please review your bag.", changed: true};
     merged.set(String(l.id), Math.min(99, (merged.get(String(l.id)) || 0) + qty));
   }
   if (!merged.size || merged.size > 50) return {error: "Your bag is empty."};
   const ids = [...merged.keys()];
   const qtys = ids.map(id => merged.get(id)!);
-  const prices = ids.map(id => catalog.get(id)!.price);
+  const prices = ids.map(id => Number(catalog.get(id)!.price));
+  const names = ids.map(id => String(catalog.get(id)!.name));
+  const short = ids.map(id => catalog.get(id)!).find(x => x.stock !== null && Number(x.stock) < merged.get(String(x.id))!);
   const subtotal = ids.reduce((sum, id, i) => sum + prices[i] * qtys[i], 0);
+  // The same checkout sent twice must still find its order, even if it took the last one in stock.
+  const [already] = await s`select id from ella.orders where user_id = ${u.id}::uuid and request_key = ${key}::uuid`;
+  if (already) return {id: String(already.id)};
+  if (short) return {error: Number(short.stock) ? `Only ${short.stock} of ${short.name} left. Please review your bag.` : `${short.name} has sold out. Please review your bag.`, changed: true};
+  if (input.expected !== undefined && input.expected !== subtotal) return {error: `A price has changed. Your total is now ${ugx(subtotal)}. Please check it before you order.`, changed: true};
   const id = crypto.randomUUID();
-  const s = db();
   try {
     await s.transaction([
       s`insert into ella.orders (id, user_id, subtotal, delivery, payment_method, request_key)
         values (${id}::uuid, ${u.id}::uuid, ${subtotal}, ${JSON.stringify(delivery)}::jsonb, ${method}, ${key}::uuid)`,
-      s`insert into ella.order_items (order_id, product_id, quantity, unit_price)
-        select ${id}::uuid, x.product_id, x.quantity, x.unit_price
-        from unnest(${ids}::text[], ${qtys}::int[], ${prices}::bigint[]) as x(product_id, quantity, unit_price)`,
+      s`insert into ella.order_items (order_id, product_id, name, quantity, unit_price)
+        select ${id}::uuid, x.product_id, x.name, x.quantity, x.unit_price
+        from unnest(${ids}::text[], ${names}::text[], ${qtys}::int[], ${prices}::bigint[]) as x(product_id, name, quantity, unit_price)`,
       ...(p ? [s`insert into ella.payments (user_id, kind, ref_id, amount_ugx, method, network, payer_phone, payer_name, transaction_id)
         values (${u.id}::uuid, 'order', ${id}::uuid, ${subtotal}, 'momo', ${p.network}, ${p.phone}, ${p.name}, ${p.transaction})`] : []),
     ]);
@@ -143,6 +152,7 @@ export async function placeOrder(input: OrderInput): Promise<{id?: string; error
       const existing = await s`select id from ella.orders where user_id = ${u.id}::uuid and request_key = ${key}::uuid`;
       if (existing[0]) return {id: String(existing[0].id)};
     }
+    if (/OUT_OF_STOCK/.test(String(x?.message))) return {error: "Something in your bag has just sold out. Please review your bag. Nothing was ordered.", changed: true};
     const msg = paymentError(e);
     if (msg) return {error: msg};
     throw e;

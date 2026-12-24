@@ -14,7 +14,7 @@ const STATUSES = ["Processing", "Confirmed", "Dispatched", "Delivered", "Cancell
 export default async function Orders() {
   await requireAdmin();
   const orders = await db()`select o.id, o.user_id, o.status, o.payment_status, o.payment_method, o.subtotal, o.delivery_fee, o.delivery, o.created_at, m.display_name as member,
-      coalesce((select json_agg(json_build_object('name', coalesce(p.name, i.product_id), 'qty', i.quantity, 'price', i.unit_price) order by p.name)
+      coalesce((select json_agg(json_build_object('name', coalesce(i.name, p.name, i.product_id), 'qty', i.quantity, 'price', i.unit_price) order by p.name)
         from ella.order_items i left join ella.products p on p.id = i.product_id where i.order_id = o.id), '[]') as items,
       (select status from ella.payments x where x.kind = 'order' and x.ref_id = o.id order by x.created_at desc limit 1) as last_payment,
       (select coalesce(sum(x.amount_ugx), 0) from ella.payments x where x.kind = 'order' and x.ref_id = o.id and x.status = 'Confirmed') as received

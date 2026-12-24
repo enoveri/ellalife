@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Banknote, Check, LocateFixed, MapPin, Smartphone} from "lucide-react";
 import {useBag, clearBag} from "@/lib/bag";
-import {money} from "@/lib/products";
+import {money, type Product} from "@/lib/products";
 import {placeOrder} from "@/app/payments/actions";
 import {PayInstructions, PayFields, type PayNetwork, type PayValue} from "@/components/payment-form";
 import {mapsLink, placeLine, type Delivery} from "@/lib/delivery";
@@ -21,8 +21,8 @@ const LABELS: Record<"name" | "phone" | "email" | "town" | "area" | "address" | 
   notes: "Directions for the rider (optional)",
 };
 
-export function CheckoutFlow({signedIn, networks, instructions, initial}: {signedIn: boolean; networks: PayNetwork[]; instructions: string; initial: Place}) {
-  const {lines, subtotal, count} = useBag();
+export function CheckoutFlow({products, signedIn, networks, instructions, initial}: {products: Product[]; signedIn: boolean; networks: PayNetwork[]; instructions: string; initial: Place}) {
+  const {lines, subtotal, count} = useBag(products);
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [place, setPlace] = useState<Place>(initial);
@@ -53,9 +53,9 @@ export function CheckoutFlow({signedIn, networks, instructions, initial}: {signe
   function submit() {
     setError("");
     start(async () => {
-      const r = await placeOrder({requestKey, lines: lines.map(p => ({id: p.id, qty: p.qty})), delivery: place, method, pay: method === "momo" ? pay : undefined});
+      const r = await placeOrder({requestKey, lines: lines.map(p => ({id: p.id, qty: p.qty})), expected: subtotal, delivery: place, method, pay: method === "momo" ? pay : undefined});
       if (r.id) { clearBag(); router.push("/customer/orders/" + r.id); }
-      else setError(r.error || "Something went wrong. Please try again.");
+      else { setError(r.error || "Something went wrong. Please try again."); if (r.changed) router.refresh(); }
     });
   }
 

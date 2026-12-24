@@ -1,5 +1,5 @@
-"use client";import {useMemo,useState} from "react";import {Search,X,PackageOpen} from "lucide-react";import {products} from "@/lib/products";import {ProductCard} from "@/components/product-card";
-export function Catalog(){const [query,Q]=useState(""),[cat,C]=useState("All");const cats=["All",...new Set(products.map(p=>p.category))];const filtered=useMemo(()=>products.filter(p=>(cat==="All"||p.category===cat)&&(p.name+" "+p.category).toLowerCase().includes(query.trim().toLowerCase())),[query,cat]);
+"use client";import {useMemo,useState} from "react";import {Search,X,PackageOpen} from "lucide-react";import type {Product} from "@/lib/products";import {ProductCard} from "@/components/product-card";
+export function Catalog({products}:{products:Product[]}){const [query,Q]=useState(""),[cat,C]=useState("All");const cats=["All",...new Set(products.map(p=>p.category))];const filtered=useMemo(()=>products.filter(p=>(cat==="All"||p.category===cat)&&(p.name+" "+p.category+" "+p.description).toLowerCase().includes(query.trim().toLowerCase())),[query,cat,products]);
 return <>
   <div className="shop-tools">
     <label className="shop-search"><Search size={18} className="text-[#A08A85]"/><input aria-label="Search products" type="search" value={query} onChange={e=>Q(e.target.value)} placeholder="Search the collection" className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none"/>{query&&<button className="grid size-8 place-items-center rounded-full bg-[rgba(69,44,41,.08)]" aria-label="Clear search" onClick={()=>Q("")}><X size={15}/></button>}</label>

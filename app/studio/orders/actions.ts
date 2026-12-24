@@ -118,7 +118,7 @@ export async function saveOrder(f: FormData) {
     const price = num(f.get("price:" + i.product_id));
     return {id: String(i.product_id), qty, price, before: {qty: Number(i.quantity), price: Number(i.unit_price)}};
   });
-  if (lines.some(l => !(l.qty >= 0 && l.qty <= 999) || !(l.price >= 0 && l.price <= 100_000_000))) go("Check the item quantities and prices.");
+  if (lines.some(l => !(l.qty >= 0 && l.qty <= 99) || !(l.price >= 0 && l.price <= 100_000_000))) go("Check the item quantities and prices.");
   const kept = lines.filter(l => l.qty > 0);
   if (!kept.length) go("An order needs at least one item. To drop the whole order, set its status to Cancelled.");
   const subtotal = kept.reduce((n, l) => n + l.qty * l.price, 0);

@@ -1,14 +1,8 @@
-"use client";import Image from "next/image";import Link from "next/link";import {Minus,Plus,ShoppingBag,Trash2,ArrowRight} from "lucide-react";import {useBag,setQty} from "@/lib/bag";import {money} from "@/lib/products";
-export default function Bag(){const {lines,count,subtotal}=useBag();
-return <div className="ui-page mx-auto max-w-5xl space-y-5 px-4 pt-4 md:px-8">
-  <div className="space-y-1"><h1 className="font-display text-[36px] leading-none">Your bag</h1><p className="text-[15px] text-[#785c58]">{count} {count===1?"item":"items"}</p></div>
-  {!count?<div className="ui-card flex flex-col items-center gap-4 px-6 py-14 text-center"><span className="ui-icon !size-16 !rounded-[22px]"><ShoppingBag size={28}/></span><p className="font-display text-[22px]">A little room for something lovely.</p><Link href="/shop" className="ui-btn">Explore the collection</Link></div>
-  :<div className="grid min-w-0 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-    <div className="ui-list">{lines.map(p=><article key={p.id} className="flex min-w-0 gap-3.5 border-b border-[rgba(69,44,41,.085)] p-3.5 last:border-0">
-      <Link href={"/shop/"+p.id} className="relative aspect-square w-[84px] shrink-0 overflow-hidden rounded-2xl border border-[rgba(69,44,41,.085)] bg-white"><Image src={p.image} alt={p.name} fill sizes="84px" className="object-contain p-1.5"/></Link>
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2"><div><Link href={"/shop/"+p.id} className="line-clamp-2 text-[15px] font-medium leading-snug">{p.name}</Link><p className="text-[14px] font-semibold tabular-nums">{money(p.price*p.qty)}</p></div>
-        <div className="flex items-center justify-between gap-2"><div className="buy-qty !h-10"><button aria-label="Decrease quantity" className="!h-10" onClick={()=>setQty(p.id,p.qty-1)}><Minus size={15}/></button><span>{p.qty}</span><button aria-label="Increase quantity" className="!h-10" onClick={()=>setQty(p.id,p.qty+1)}><Plus size={15}/></button></div><button aria-label={"Remove "+p.name} className="grid size-10 place-items-center rounded-full text-[#A08A85] active:bg-[#FBEAE6]" onClick={()=>setQty(p.id,0)}><Trash2 size={17}/></button></div>
-      </div></article>)}</div>
-    <aside className="ui-card h-fit space-y-4 p-5"><h2 className="font-display text-[22px]">Summary</h2><div className="flex justify-between gap-2 text-[15px]"><span className="text-[#785c58]">Subtotal</span><strong className="tabular-nums">{money(subtotal)}</strong></div><div className="flex justify-between gap-2 text-[15px]"><span className="text-[#785c58]">Delivery</span><span>Confirmed after ordering</span></div><Link href="/checkout" className="ui-btn w-full">Checkout <ArrowRight size={17}/></Link><p className="text-center text-[12px] text-[#A08A85]">Choose how to pay at checkout</p></aside>
-  </div>}
-</div>}
+import type {Metadata} from "next";
+import {BagView} from "@/components/bag-view";
+import {listProducts} from "@/lib/shop";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {title: "Your bag"};
+export default async function Bag() {
+  return <BagView products={await listProducts()} />;
+}

@@ -10,11 +10,6 @@ const config: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "ella-growth-demo.vercel.app",
-        pathname: "/products/**",
-      },
-      {
-        protocol: "https",
         hostname: "images.pexels.com",
         pathname: "/photos/**",
       },

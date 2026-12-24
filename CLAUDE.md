@@ -7,8 +7,7 @@ from **Studio** (`/studio`), mostly on her phone.
 This repository is **public**. Never commit keys, connection strings, member data or anyone's
 personal details, and never repeat them in commit messages.
 
-`README.md` predates the current app, so its feature and backend sections are out of date (only its
-deployment section still holds). Trust the code and this file. `docs/` has older notes per feature.
+`docs/` has older notes per feature. Where they differ, trust the code and this file.
 
 ## Working agreements
 
@@ -34,13 +33,12 @@ commit either. After deleting a route, clear `.next/types` if type checking comp
 Environment variables live in Vercel: `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`,
 `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`,
 `ELLA_COURSE_CLOCK_KEY`, `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`,
-`NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+`NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
 ## Stack
 
 Next.js 16 App Router with server actions, React 19, TypeScript, Tailwind 4, Neon Postgres (HTTP
-driver), Neon Auth, Resend for email, web push. Supabase is left over from the first version: only
-the old demo at `/studio/workspace` is browser-local, and new work should use Neon.
+driver), Neon Auth, Resend for email, web push.
 
 ## Where things are
 
@@ -54,6 +52,9 @@ the old demo at `/studio/workspace` is browser-local, and new work should use Ne
 | Sign-in and roles | `lib/auth/server.ts`, `lib/auth/entry.ts`, `lib/auth/admin.ts`, `proxy.ts` |
 | Payments and overrides | `lib/payments.ts`, `lib/payment-admin.ts`, `app/payments/actions.ts` |
 | Delivery address and maps | `lib/delivery.ts`, `components/checkout-flow.tsx` |
+| Shop products, prices, stock and photos | `lib/shop.ts`, `app/studio/shop`, `app/api/product` |
+| Forms that keep what was typed | `lib/say.ts` (`tell`, `Say`), `components/safe-form.tsx` |
+| Questions that open a filled-in consultation form | `app/ask`, `lib/ask.ts`, `components/ask-draft.tsx` |
 | Photos, blog and story content | `lib/site.ts` |
 | Question notes scattered on the home page | `lib/notes.ts` (random looks), `components/floating-notes.tsx` (finds places over the finished page) |
 | About page and shared home page wording | `lib/about.ts` (originals), edited at `/studio/website/about` |
@@ -105,7 +106,11 @@ Decisions already made by the owner:
   each manual change with `audit()` in the same transaction as the change.
 - Confirming a payment gives access or marks the order paid through `paymentEffects()`. Un-confirming
   never removes programme access; Ella does that from the client's profile.
-- Prices and totals are always worked out on the server, never taken from the browser.
+- Prices and totals are always worked out on the server, never taken from the browser. Checkout sends the
+  total the member saw, and stops if a price changed meanwhile.
+- Products live in `ella.products`. `stock` is null when Ella doesn't count a product; otherwise database
+  triggers take and return it as orders are placed, edited, cancelled or restored. Don't change stock in
+  order code. A product that has been ordered is hidden, never deleted.
 
 ## Other product decisions
 

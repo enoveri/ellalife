@@ -28,7 +28,7 @@ export default async function StudioOrder({params, searchParams}: {params: Promi
     left join ella.profiles m on m.user_id = o.user_id where o.id = ${id}::uuid`;
   if (!o) notFound();
   const [items, payments] = await Promise.all([
-    s`select i.product_id, coalesce(p.name, i.product_id) as name, i.quantity, i.unit_price
+    s`select i.product_id, coalesce(i.name, p.name, i.product_id) as name, i.quantity, i.unit_price
       from ella.order_items i left join ella.products p on p.id = i.product_id where i.order_id = ${id}::uuid order by p.name`,
     s`select x.*, r.display_name as reviewer from ella.payments x left join ella.profiles r on r.user_id = coalesce(x.recorded_by, x.reviewed_by)
       where x.kind = 'order' and x.ref_id = ${id}::uuid order by x.created_at desc`,

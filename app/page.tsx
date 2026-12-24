@@ -1,7 +1,7 @@
 import {Fragment} from "react";import {CourseCard,RateCredit} from "@/components/course-card";import {MoveRight} from "lucide-react";
 import Image from "next/image";import Link from "next/link";
 import {ArrowRight,ChevronRight,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
-import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {products} from "@/lib/products";
+import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {listProducts} from "@/lib/shop";
 import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {questionList} from "@/lib/about";import {scatter} from "@/lib/notes";import {FloatingNotes} from "@/components/floating-notes";
 export const dynamic="force-dynamic";
 export const metadata=listed("/","Ella | Become What You Imagine","Life coaching in Uganda: guided programs, personal guidance, a private journal and a community for the life you are growing into.");
@@ -27,7 +27,7 @@ const faqs=[
 async function featuredPrograms(){try{return await db()`select id,title,description,duration_days,self_paced,price_ugx,category,art_id,design_version from ella.programs where published order by created_at desc limit 3`}catch{return []}}
 
 export default async function Home(){
-  const [{coach,about,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
+  const [{coach,about,posts,stories},programs,products]=await Promise.all([siteContent(),featuredPrograms(),listProducts().catch(()=>[])]);const featured=products.filter(p=>p.featured&&p.left!==0),finds=(featured.length?featured:products).slice(0,8);
   const parts:[string,React.ReactNode][]=[
   ["questions",<LifeQuestions/>],
   ["who",<section className="duo band">
@@ -54,7 +54,7 @@ export default async function Home(){
     <div className="course-grid">{programs.map(p=><CourseCard key={p.id} p={p}/>)}</div><RateCredit paid={programs.some(p=>+p.price_ugx>0)}/></section>],
   ["shop",<section className="band band-paper space-y-5">
     <div className="ui-section-head"><div><p className="ui-eyebrow">The Ella collection</p><h2 className="mt-1 font-display text-[28px]">Everyday essentials</h2></div><Link href="/shop" className="ui-link">See all <ChevronRight size={16}/></Link></div>
-    <div className="home-rail" data-no-ptr>{[products[11],products[18],products[0],products[17],products[5],products[9]].filter(Boolean).map(p=><div key={p.id} className="home-rail-item"><ProductCard p={p}/></div>)}</div>
+    <div className="home-rail" data-no-ptr>{finds.map(p=><div key={p.id} className="home-rail-item"><ProductCard p={p}/></div>)}</div>
   </section>],
   ["blog",posts.length>0&&<section className="band space-y-5">
     <div className="ui-section-head"><div><p className="ui-eyebrow">The Ella edit</p><h2 className="mt-1 font-display text-[28px]">From the blog</h2></div><Link href="/blog" className="ui-link">All articles <ChevronRight size={16}/></Link></div>

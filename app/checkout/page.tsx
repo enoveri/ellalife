@@ -1,12 +1,13 @@
 import {auth} from "@/lib/auth/server";
 import {db} from "@/lib/programs";
 import {paymentSettings, networks} from "@/lib/payments";
+import {listProducts} from "@/lib/shop";
 import {CheckoutFlow} from "@/components/checkout-flow";
 
 export const dynamic = "force-dynamic";
 
 export default async function Checkout() {
-  const [{data}, settings] = await Promise.all([auth.getSession(), paymentSettings()]);
+  const [{data}, settings, products] = await Promise.all([auth.getSession(), paymentSettings(), listProducts()]);
   const u = data?.user;
   const [profile, last] = u ? await Promise.all([
     db()`select display_name, phone, city from ella.profiles where user_id = ${u.id}::uuid`,
@@ -19,6 +20,7 @@ export default async function Checkout() {
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   return (
     <CheckoutFlow
+      products={products}
       signedIn={!!u}
       networks={networks(settings)}
       instructions={settings.instructions}

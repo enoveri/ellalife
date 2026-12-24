@@ -19,3 +19,6 @@
 /* Messages shown by SafeForm under a form. */
 .safe-note{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;font-weight:600;color:#5a6849}
 .safe-note[data-bad]{color:#a12338}
+
+.product-sold{position:absolute;left:10px;top:10px;border-radius:99px;background:#452c29;color:#fff;font-size:11px;font-weight:600;padding:4px 10px}
+.buy-qty button:disabled{opacity:.35}
