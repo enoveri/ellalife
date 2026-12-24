@@ -1,8 +1,8 @@
-import {CourseCard,RateCredit} from "@/components/course-card";import {MoveRight} from "lucide-react";
+import {Fragment} from "react";import {CourseCard,RateCredit} from "@/components/course-card";import {MoveRight} from "lucide-react";
 import Image from "next/image";import Link from "next/link";
 import {ArrowRight,ChevronRight,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
 import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {products} from "@/lib/products";
-import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {questionList} from "@/lib/about";import {pickGaps,scatter} from "@/lib/notes";import {QuestionNote} from "@/components/question-note";
+import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {questionList} from "@/lib/about";import {scatter} from "@/lib/notes";import {FloatingNotes} from "@/components/floating-notes";
 export const dynamic="force-dynamic";
 export const metadata=listed("/","Ella | Become What You Imagine","Life coaching in Uganda: guided programs, personal guidance, a private journal and a community for the life you are growing into.");
 
@@ -28,10 +28,8 @@ async function featuredPrograms(){try{return await db()`select id,title,descript
 
 export default async function Home(){
   const [{coach,about,posts,stories},programs]=await Promise.all([siteContent(),featuredPrograms()]);
-  // One note over the first photo, two in the rose band, and the rest in the gaps between sections.
-  const [first,second,third,...others]=scatter(questionList(about.questions));
   const parts:[string,React.ReactNode][]=[
-  ["questions",<LifeQuestions notes={[second,third].filter(Boolean)}/>],
+  ["questions",<LifeQuestions/>],
   ["who",<section className="duo band">
     <img src="/photos/writing.webp" alt="" loading="lazy"/>
     <div className="duo-copy"><p className="ui-eyebrow">Who we are</p><blockquote className="font-display"><Accent text={about.belief}/></blockquote><p>{about.beliefText}</p><Link href="/about#story" className="ui-link">Read the story of Ella <ArrowRight size={16}/></Link></div>
@@ -71,12 +69,11 @@ export default async function Home(){
     <div><h2 className="font-display">Your space for <em>becoming.</em></h2><p>Create your free account to join programs, keep a private journal, check in daily and talk to Ella.</p><div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17}/></Link><Link href="/install" className="home-cta-ghost">Add to home screen</Link></div></div>
   </section>],
   ];
-  const shown=parts.filter(([,part])=>part),gaps=pickGaps(others,shown.length-1);
   return <div className="ella-home home-flow ui-page">
   <section className="lh band">
     <div className="lh-media"><Image src="/photos/terrace.webp" alt="" fill priority unoptimized/></div>
     <img src="/photos/coffee.webp" alt="" className="lh-float lh-float-a"/><img src="/photos/notes.webp" alt="" className="lh-float lh-float-b"/>
-    <div className="lh-space">{first&&<div className="note-area"><QuestionNote note={first}/></div>}</div>
+    <div className="lh-space"/>
     <div className="lh-copy">
       <p className="ui-eyebrow">Life coaching in Uganda</p>
       <h1 className="font-display">Become what you <em>imagine.</em></h1>
@@ -84,6 +81,7 @@ export default async function Home(){
       <div className="flex flex-wrap gap-2 pt-1"><Link href="/programs" className="home-cta">Start a program <ArrowRight size={17}/></Link><Link href="/about" className="home-cta-ghost">Who we are</Link></div>
     </div>
   </section>
-  {shown.map(([key,part],i)=><div key={key} className="part" style={{zIndex:shown.length-i}} data-above={i>0&&gaps[i-1]?"":undefined} data-below={gaps[i]?"":undefined}>{part}{gaps[i]&&<div className="note-gap"><div className="note-area"><QuestionNote note={gaps[i]}/></div></div>}</div>)}
+  {parts.map(([key,part])=>part?<Fragment key={key}>{part}</Fragment>:null)}
+  <FloatingNotes notes={scatter(questionList(about.questions))}/>
   <SiteFooter/>
 </div>}
