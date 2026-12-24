@@ -32,8 +32,8 @@ export default async function Letters() {
             </div>
           ))}
           <p className="text-sm">
-            Sign in, choose Letters from Ella on your dashboard and subscribe.
-            You can unsubscribe from any letter.
+            New members receive these automatically. Already a member? Choose
+            your emails below. You can unsubscribe from any letter.
           </p>
           <Link href="/customer/emails" className="ui-btn">
             Choose my emails →
