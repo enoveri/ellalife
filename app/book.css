@@ -1,0 +1,127 @@
+/* Lessons read as an open book: a cloth cover, paper pages, and a page that turns over between days. */
+.book {
+  --page: #FFFBF4; --rule: rgba(157, 68, 85, .17); --fold: rgba(92, 48, 40, .13);
+  position: relative; margin-inline: -14px; padding: 7px 7px 10px; border-radius: 10px 16px 16px 10px;
+  background: linear-gradient(100deg, #7A3140, #9D4455 9%, #8D3B4B 50%, #9D4455);
+  box-shadow: 0 2px 5px rgba(69, 44, 41, .18), 0 30px 50px -26px rgba(69, 44, 41, .6);
+}
+.book-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 7px 12px; color: #FFF2EC; }
+.book-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-fraunces-italic), Georgia, serif; font-style: italic; font-size: 15px; }
+.book-list { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; background: rgba(255, 242, 236, .16); }
+.book-list:focus-visible { outline-color: #FFF2EC; }
+
+.book-contents { margin-bottom: 7px; padding: 26px 22px; border-radius: 4px; background: var(--page); }
+.book-contents h2 { margin-bottom: 14px; text-align: center; font-family: var(--font-fraunces), Georgia, serif; font-size: 27px; }
+.book-contents h3 { margin: 16px 0 2px; font-family: var(--font-fraunces-italic), Georgia, serif; font-style: italic; font-size: 17px; color: var(--rose); }
+.book-contents button { display: flex; align-items: baseline; gap: 9px; width: 100%; min-height: 44px; padding: 9px 4px; text-align: left; font-family: var(--font-fraunces), Georgia, serif; font-size: 16.5px; }
+.book-contents button > span:first-child { flex: none; min-width: 52px; color: var(--ink-2); font-size: 14.5px; }
+.book-contents button > span:last-child { flex: none; color: var(--rose); }
+.book-contents button svg { align-self: center; }
+.book-contents i { flex: 1; min-width: 18px; border-bottom: 1.5px dotted rgba(69, 44, 41, .35); }
+.book-contents [aria-current] .book-entry { color: var(--rose); font-weight: 600; }
+.book-contents > p { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+.book-contents > p svg { flex: none; }
+
+/* The pages. The thin lines at the edge are the pages still to come. */
+.book-leaves { position: relative; overflow-x: clip; background: var(--page); border-radius: 3px 5px 5px 3px; box-shadow: 1px 1px 0 #F3E4D8, 2px 2px 0 #FFFBF4, 3px 3px 0 #EBD8CB, 4px 4px 0 #FFFBF4, 5px 5px 0 #E3CDBF; margin-right: 4px; }
+.leaf { position: relative; color: var(--ink); font-family: var(--font-fraunces), Georgia, serif; border-radius: inherit; background: var(--page); }
+.leaf[hidden] { display: none; }
+.leaf-open, .leaf-text { position: relative; background-color: var(--page); }
+.leaf-open { padding: 64px 26px 4px; text-align: center; background-image: linear-gradient(90deg, var(--fold), transparent 26px); }
+.leaf-text { padding: 14px 26px 22px; background-image: linear-gradient(90deg, var(--fold), transparent 26px); }
+.leaf-open h2 { font-size: clamp(30px, 8.4vw, 40px); line-height: 1.12; letter-spacing: -.02em; outline: none; }
+.leaf-module { margin-bottom: 14px; font-family: var(--font-fraunces-italic), Georgia, serif; font-style: italic; font-size: 16px; color: var(--ink-2); }
+.leaf-day { margin-bottom: 8px; font-size: 17px; color: var(--rose); }
+.leaf-ornament { display: block; margin: 14px 0 10px; font-size: 22px; line-height: 1; color: var(--rose); }
+.leaf-intro { max-width: 34ch; margin-inline: auto; font-family: var(--font-fraunces-italic), Georgia, serif; font-style: italic; font-size: 18px; line-height: 1.55; color: var(--ink-2); white-space: pre-wrap; }
+.leaf-done { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-family: var(--font-inter), system-ui, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--rose); }
+.book-ribbon { position: absolute; top: -3px; right: 24px; display: grid; place-items: end center; width: 25px; height: 54px; padding-bottom: 15px; color: #FFF2EC; background: linear-gradient(90deg, #8D3B4B, #B25467 45%, #9D4455); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+
+/* Lesson words, set like a printed page */
+.leaf .lesson-body { font-size: 17.5px; line-height: 1.72; }
+.leaf .lesson-body > * + * { margin-top: 18px; }
+.leaf .lesson-body h4 { margin-top: 34px; font-size: 23px; line-height: 1.25; color: var(--rose-deep); }
+.leaf .lesson-body > h4:first-child { margin-top: 6px; }
+.leaf .lesson-body h4 + * { margin-top: 9px; }
+.leaf .lesson-body > p { font-size: inherit; line-height: inherit; hanging-punctuation: first; }
+.leaf .lesson-body > p[data-first]::first-letter { float: left; margin: 5px 9px 0 0; font-size: 58px; line-height: .78; font-weight: 500; color: var(--rose); }
+.leaf .lesson-body blockquote { padding: 4px 10px; border-radius: 0; background: none; text-align: center; font-family: var(--font-fraunces-italic), Georgia, serif; font-size: 22px; line-height: 1.45; }
+.leaf .lesson-body label { font-weight: 400; }
+.leaf .lesson-body textarea { display: block; min-height: 136px; padding: 0 2px; border: 0; border-radius: 0; box-shadow: none; resize: vertical; field-sizing: content; font-family: var(--font-fraunces-italic), Georgia, serif; font-style: italic; font-size: 18px; line-height: 34px; color: var(--rose-deep); background: repeating-linear-gradient(transparent 0 32.5px, rgba(157, 68, 85, .32) 32.5px 34px) local; }
+.leaf .lesson-body textarea:focus { background-color: rgba(246, 218, 213, .35); }
+.leaf .lesson-body textarea:focus-visible, .leaf .lesson-body select:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+.leaf .lesson-rate { display: flex; align-items: baseline; gap: 9px; }
+.leaf .lesson-rate + .lesson-rate { margin-top: 4px; }
+.leaf .lesson-rate i { flex: 1; min-width: 14px; border-bottom: 1.5px dotted rgba(69, 44, 41, .35); }
+.leaf .lesson-rate select { flex: none; width: auto; min-width: 104px; margin: 0; min-height: 44px; padding-block: 6px; font-family: var(--font-inter), system-ui, sans-serif; font-size: 16px; background-color: transparent; }
+.leaf .lesson-save { margin-top: 26px; font-family: var(--font-inter), system-ui, sans-serif; }
+.leaf .lesson-extra { margin-top: 26px; font-family: var(--font-inter), system-ui, sans-serif; }
+
+.leaf-foot { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rule); font-family: var(--font-inter), system-ui, sans-serif; }
+.leaf-foot > .ui-btn { width: 100%; }
+.leaf-wait { display: flex; gap: 9px; margin-top: 16px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.leaf-wait strong { color: var(--ink); font-weight: 600; }
+.leaf-wait svg { margin-top: 3px; color: var(--rose); }
+.leaf-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 18px; }
+.leaf-nav button { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 46px; padding: 8px 4px; font-size: 15px; font-weight: 600; color: var(--rose); }
+.leaf-nav button:last-child { justify-self: end; }
+.leaf-number { font-family: var(--font-fraunces), Georgia, serif; font-size: 16px; color: var(--ink-2); }
+
+/* Turning a page */
+.book-leaves[data-turning] { pointer-events: none; }
+.book-leaves[data-turning] .leaf { position: absolute; left: 0; width: 100%; min-height: calc(100% + var(--oy)); }
+.leaf[data-role=from] { z-index: 2; }
+.leaf[data-role=to] { z-index: 1; }
+[data-turning=back] .leaf[data-role=to] { z-index: 3; }
+@keyframes page-away { from { transform: perspective(2200px) rotateY(0); } to { transform: perspective(2200px) rotateY(-180deg); } }
+@keyframes page-return { from { transform: perspective(2200px) rotateY(-180deg); } to { transform: perspective(2200px) rotateY(0); } }
+@keyframes page-over { from { transform: perspective(2200px) rotateY(180deg); } to { transform: perspective(2200px) rotateY(0); } }
+@keyframes page-under { from { transform: perspective(2200px) rotateY(0); } to { transform: perspective(2200px) rotateY(180deg); } }
+@keyframes page-shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes page-top { 0%, 49.9% { z-index: 2; } 50%, 100% { z-index: 1; } }
+@keyframes page-below { 0%, 49.9% { z-index: 1; } 50%, 100% { z-index: 2; } }
+[data-turning] .leaf::after, [data-turning] :is(.leaf-open, .leaf-text)::after { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; background: linear-gradient(90deg, rgba(69, 44, 41, .3), rgba(69, 44, 41, .06) 45%, rgba(69, 44, 41, .22)); animation: page-shade .9s ease-in-out; }
+@media (max-width: 1023px) {
+  .leaf { transform-origin: 0 var(--oy, 50%); backface-visibility: hidden; }
+  [data-turning] :is(.leaf-open, .leaf-text)::after { content: none; }
+  [data-turning=next] .leaf[data-role=from] { animation: page-away .9s cubic-bezier(.45, .05, .55, .95) both; }
+  [data-turning=back] .leaf[data-role=to] { animation: page-return .9s cubic-bezier(.45, .05, .55, .95) both; }
+}
+@media (min-width: 640px) {
+  .book { margin-inline: 0; padding: 10px 10px 14px; }
+  .leaf-open { padding: 60px 56px 6px; }
+  .leaf-text { padding: 18px 56px 28px; }
+  .leaf-foot > .ui-btn { width: auto; }
+}
+/* A computer shows the open book: the day on the left page, the lesson on the right */
+@media (min-width: 1024px) {
+  .book { padding: 12px 14px 18px; border-radius: 14px; }
+  .leaf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 640px; }
+  .leaf-open { padding: 0 50px; background-image: linear-gradient(270deg, var(--fold), transparent 46px); }
+  .leaf-open-in { position: sticky; top: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: min(640px, calc(100vh - 170px)); padding-block: 60px; }
+  .leaf-open h2 { font-size: 46px; }
+  .leaf-intro { font-size: 20px; }
+  .leaf-text { padding: 52px 50px 26px; background-image: linear-gradient(90deg, var(--fold), transparent 46px); }
+  .book-ribbon { right: 44px; width: 30px; height: 84px; }
+  .book-contents { padding: 34px 60px; }
+  [data-turning] .leaf::after { content: none; }
+  .leaf-open { transform-origin: 100% var(--oy, 50%); }
+  .leaf-text { transform-origin: 0 var(--oy, 50%); }
+  [data-turning] :is(.leaf-open, .leaf-text) { backface-visibility: hidden; }
+  [data-turning] .leaf { background: none; }
+  .leaf[data-role=from] { animation: page-top .9s linear both; }
+  .leaf[data-role=to], [data-turning=back] .leaf[data-role=to] { animation: page-below .9s linear both; }
+  [data-turning=next] [data-role=from] .leaf-text { animation: page-away .9s cubic-bezier(.45, .05, .55, .95) both; }
+  [data-turning=next] [data-role=to] .leaf-open { animation: page-over .9s cubic-bezier(.45, .05, .55, .95) both; }
+  [data-turning=back] [data-role=from] .leaf-open { animation: page-under .9s cubic-bezier(.45, .05, .55, .95) both; }
+  [data-turning=back] [data-role=to] .leaf-text { animation: page-return .9s cubic-bezier(.45, .05, .55, .95) both; }
+}
+
+/* The programme's name above the book */
+.reading-top { display: flex; align-items: center; gap: 14px; }
+.reading-top img { flex: none; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; }
+.reading-top h1 { font-family: var(--font-fraunces), Georgia, serif; font-size: clamp(21px, 5.6vw, 32px); line-height: 1.18; }
+.reading-top progress { display: block; width: 100%; max-width: 340px; height: 7px; margin-top: 9px; accent-color: var(--rose); }
+@media (min-width: 640px) { .reading-top { gap: 20px; } .reading-top img { width: 104px; height: 104px; border-radius: 18px; } }
+/* The booking button sits under the book, so it never covers the words */
+.reading .book-stella { position: static; display: flex; width: fit-content; margin-inline: auto; }
