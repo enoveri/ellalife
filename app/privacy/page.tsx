@@ -10,6 +10,7 @@ const sections: Section[] = [
       "your interests, intentions, goals, check-ins and journal",
       "your program progress, answers, consultations and chat messages",
       "your orders, delivery location, and the mobile money number, name and transaction ID you enter when paying",
+      "what you send through the contact page, including your phone number and picture if you add them",
       "your email and notification choices, and whether you opened a link in Ella's email series",
     ],
     "We never ask for your mobile money PIN. Please don't share it with anyone.",

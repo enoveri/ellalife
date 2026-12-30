@@ -2,13 +2,14 @@
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight,Newspaper,Quote,Heart} from "lucide-react";
+import {Home,ShoppingBag,BookOpen,MessageCircle,UserRound,ChevronLeft,Menu,Bell,CalendarDays,NotebookPen,Download,LayoutDashboard,ChevronRight,Newspaper,Quote,Heart,Mail} from "lucide-react";
 import {BagLink} from "@/components/bag-link";
 import {Sheet} from "@/components/sheet";
 
 const tabs=[{label:"Home",url:"/",Icon:Home},{label:"Shop",url:"/shop",Icon:ShoppingBag},{label:"Programs",url:"/programs",Icon:BookOpen},{label:"Chats",url:"/chats",Icon:MessageCircle},{label:"My space",url:"/account",Icon:UserRound}];
 const more=[
   {label:"About Ella",hint:"What we believe and how it works",url:"/about",Icon:Heart},
+  {label:"Contact us",hint:"Ask a question or get help",url:"/contact",Icon:Mail},
   {label:"My journal",hint:"Private reflections",url:"/customer/journal",Icon:NotebookPen},
   {label:"Experiences",hint:"Workshops and vision sessions",url:"/experiences",Icon:CalendarDays},
   {label:"The Ella edit",hint:"Articles and inspiration from Ella",url:"/blog",Icon:Newspaper},
@@ -37,7 +38,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
   const detail=path.startsWith("/programs/")||path.startsWith("/shop/")||path==="/bag"||path==="/checkout"||path==="/ask"||path==="/install"||path==="/notifications"||path==="/terms"||path==="/privacy"||/^\/customer\/.+/.test(path);
   const active=(url:string)=>url==="/"?path==="/":url==="/account"?path.startsWith("/account")||customer:path.startsWith(url);
   const current=tabs.findIndex(t=>active(t.url));
-  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/ask"?"Ask Ella":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path==="/customer/orders"?"My orders":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/letters"?"Letters from Ella":path==="/terms"?"Terms":path==="/privacy"?"Privacy":tabs[current]?.label||"Ella";
+  const title=path.startsWith("/programs/")?"Program":path.startsWith("/shop/")?"Details":path==="/ask"?"Ask Ella":path==="/bag"?"Your bag":path==="/checkout"?"Checkout":path==="/install"?"Install Ella":path==="/notifications"?"Notifications":path.startsWith("/community")?"Community":path.startsWith("/customer/journal")?"Journal":path.startsWith("/customer/checkins")?"Check-ins":path.startsWith("/customer/consultations")?"Consultations":path==="/customer/orders"?"My orders":path.startsWith("/customer/orders")?"Order":path.startsWith("/customer/profile")?"Profile":customer?"My space":path.startsWith("/blog")?"The Ella edit":path.startsWith("/story/")?"Share your story":path==="/about"?"About Ella":path==="/contact"?"Contact":path==="/letters"?"Letters from Ella":path==="/terms"?"Terms":path==="/privacy"?"Privacy":tabs[current]?.label||"Ella";
 
   useEffect(()=>{setOpen(false)},[path]);
   useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[path]);
@@ -54,7 +55,7 @@ export function NativeShell({children}:{children:React.ReactNode}){
   if(studio)return <main className="native-studio" id="ella-main">{children}</main>;
 
   const onTab=(url:string,i:number)=>(e:React.MouseEvent)=>{tick();if(i===current&&path===url){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"});}};
-  return <div className="native-app" data-public={/^\/($|about|blog|programs|shop|letters|install|story|terms|privacy)/.test(path)||undefined}>
+  return <div className="native-app" data-public={/^\/($|about|blog|programs|shop|letters|install|story|terms|privacy|contact)/.test(path)||undefined}>
     <a href="#ella-main" className="sr-only focus:not-sr-only">Skip to content</a>
     <header className="native-header" data-scrolled={scrolled||undefined}>
       <div className="native-header-inner">
@@ -69,10 +70,10 @@ export function NativeShell({children}:{children:React.ReactNode}){
           <BagLink/>
         </div>
       </div>
-      <nav className="native-desktop-nav" aria-label="Main navigation">{[tabs[0],{label:"About",url:"/about",Icon:Heart},...tabs.slice(1)].map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link></nav>
+      <nav className="native-desktop-nav" aria-label="Main navigation">{[tabs[0],{label:"About",url:"/about",Icon:Heart},...tabs.slice(1)].map(({url,label,Icon})=><Link key={url} aria-current={active(url)?"page":undefined} href={url}><Icon size={17}/>{label}</Link>)}<Link href="/customer/journal" aria-current={path.startsWith("/customer/journal")?"page":undefined}><NotebookPen size={17}/>Journal</Link><Link href="/blog" aria-current={path.startsWith("/blog")?"page":undefined}><Newspaper size={17}/>Blog</Link><Link href="/contact" aria-current={path==="/contact"?"page":undefined}><Mail size={17}/>Contact</Link></nav>
     </header>
     <div className="native-ptr" aria-hidden><span/></div>
-    {(path==="/"||path==="/about")&&<nav className="home-about" aria-label="Home and About">{[["/","Home"],["/about","About"]].map(([url,label])=><Link key={url} href={url} aria-current={path===url?"page":undefined}>{label}</Link>)}</nav>}
+    {(path==="/"||path==="/about"||path==="/contact")&&<nav className="home-about" aria-label="Home, About and Contact">{[["/","Home"],["/about","About"],["/contact","Contact"]].map(([url,label])=><Link key={url} href={url} aria-current={path===url?"page":undefined}>{label}</Link>)}</nav>}
     <main id="ella-main" className="native-content" key={path}>{children}</main>
     {path!=="/checkout"&&<nav className="native-tabbar" aria-label="Main navigation" style={{"--tab":current} as React.CSSProperties} data-none={current<0||undefined}>
       <span className="native-tab-indicator" aria-hidden/>

@@ -13,5 +13,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]);
     live = [...programs.map(p => at("/programs/" + p.id)), ...posts.map(p => ({...at("/blog/" + p.slug), lastModified: new Date(p.updated_at)})), ...products.map(p => ({...at("/shop/" + p.id), lastModified: new Date(p.updated_at)}))];
   } catch {}
-  return [...["/", "/about", "/programs", "/shop", "/blog", "/letters", "/terms", "/privacy"].map(at), ...live];
+  return [...["/", "/about", "/contact", "/programs", "/shop", "/blog", "/letters", "/terms", "/privacy"].map(at), ...live];
 }

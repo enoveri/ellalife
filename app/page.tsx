@@ -63,6 +63,7 @@ export default async function Home(){
   ["faq",<section className="band space-y-5">
     <div><p className="ui-eyebrow">Good to know</p><h2 className="mt-1 font-display text-[28px]">Questions, answered</h2></div>
     <div className="faq-lines">{faqs.map(({Icon,q,a})=><details key={q} className="faq"><summary className="ui-row"><span className="ui-icon"><Icon size={19}/></span><strong className="flex-1 text-[15px] font-semibold">{q}</strong><ChevronRight size={17} className="faq-chev text-[#A08A85]"/></summary><p className="pb-5 pl-[54px] text-[14.5px] leading-relaxed text-[#785c58]">{a}</p></details>)}</div>
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-3 text-[15px] text-[#785c58]">Didn’t find your answer? <Link href="/contact" className="ui-btn-secondary">Contact us <ArrowRight size={16}/></Link></p>
   </section>],
   ["promo",<section className="photo-promo band">
     <img src="/photos/terrace.webp" alt="" loading="lazy"/>

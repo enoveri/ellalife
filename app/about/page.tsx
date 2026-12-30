@@ -59,7 +59,7 @@ export default async function About() {
 
       <section className="photo-promo band">
         <img src="/photos/terrace.webp" alt="" loading="lazy" />
-        <div><h2 className="font-display">You only need <em>to begin.</em></h2><p>You do not need to have everything figured out.</p><div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17} /></Link><Link href="/programs" className="home-cta-ghost">Explore programs</Link></div></div>
+        <div><h2 className="font-display">You only need <em>to begin.</em></h2><p>You do not need to have everything figured out.</p><div className="flex flex-wrap gap-2"><Link href="/account" className="home-cta">Open My space <ArrowRight size={17} /></Link><Link href="/programs" className="home-cta-ghost">Explore programs</Link><Link href="/contact" className="home-cta-ghost">Contact us</Link></div></div>
       </section>
       <SiteFooter />
     </div>

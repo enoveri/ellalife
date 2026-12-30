@@ -22,7 +22,7 @@ export function LegalPage({title, intro, sections, other}: {title: string; intro
         </section>
       ))}
       <footer className="ui-card space-y-2 p-5 text-[15px]">
-        <p>Questions? Write to <a className="font-semibold text-[#9D4455] underline" href={"mailto:" + CONTACT}>{CONTACT}</a>.</p>
+        <p>Questions? <Link className="font-semibold text-[#9D4455] underline" href="/contact">Send us a message</Link> or write to <a className="font-semibold text-[#9D4455] underline" href={"mailto:" + CONTACT}>{CONTACT}</a>.</p>
         <p><Link className="ui-link" href={other.href}>{other.label}</Link></p>
       </footer>
     </article>

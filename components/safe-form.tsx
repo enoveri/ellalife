@@ -5,10 +5,12 @@ import {AlertCircle, Check, LoaderCircle} from "lucide-react";
 type Action = (data: FormData) => Promise<string | null | void>;
 
 /** A form that keeps what was typed when saving fails and says what to fix. The action returns a message, or null when saved. */
-export function SafeForm({action, success, clear = false, children, ...rest}: {
+export function SafeForm({action, success, clear = false, busyText = "Saving…", offlineText = "Couldn't save. Check your connection and try again: what you typed is still here.", children, ...rest}: {
   action: Action;
   success?: string;
   clear?: boolean;
+  busyText?: string;
+  offlineText?: string;
   children: ReactNode;
 } & Omit<FormHTMLAttributes<HTMLFormElement>, "action">) {
   const [busy, start] = useTransition();
@@ -35,7 +37,7 @@ export function SafeForm({action, success, clear = false, children, ...rest}: {
           } catch (e) {
             // The app is moving to another page.
             if (String((e as {digest?: string})?.digest || "").startsWith("NEXT_")) throw e;
-            result = "Couldn't save. Check your connection and try again: what you typed is still here.";
+            result = offlineText;
           }
           if (result) return fail(result);
           if (clear) form.reset();
@@ -47,7 +49,7 @@ export function SafeForm({action, success, clear = false, children, ...rest}: {
       {problem ? (
         <p role="alert" className="safe-note" data-bad=""><AlertCircle size={16} className="shrink-0" />{problem}</p>
       ) : busy ? (
-        <p role="status" className="safe-note"><LoaderCircle size={15} className="shrink-0 animate-spin" />Saving…</p>
+        <p role="status" className="safe-note"><LoaderCircle size={15} className="shrink-0 animate-spin" />{busyText}</p>
       ) : saved ? (
         <p role="status" className="safe-note"><Check size={16} className="shrink-0" />{success}</p>
       ) : null}

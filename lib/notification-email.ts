@@ -6,7 +6,7 @@ const SITE = "https://ellalife.org";
 
 type Row = {notification_id: string; email: string; title: string | null; body: string | null; action_path: string | null};
 
-const escape = (s: string) =>
+export const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Only same-site paths are linked; anything else falls back to the notifications page.
