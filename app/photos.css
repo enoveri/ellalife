@@ -240,9 +240,9 @@
 .home-flow .belief blockquote { max-width: 760px; }
 .home-flow .story-of { padding: 0; overflow: visible; background: rgba(255, 252, 250, .86); border: 0; border-radius: 0; box-shadow: none; }
 .story-of { scroll-margin-top: 60px; }
-.story-of > img { display: block; width: 100%; height: 400px; object-fit: cover; object-position: 50% 30%; border-radius: 0 0 50% 50% / 0 0 48px 48px; }
+.story-of > img { display: block; width: 100%; height: min(118vw, 520px); object-fit: cover; object-position: 50% 30%; border-radius: 0 0 50% 50% / 0 0 48px 48px; }
 .story-of > div { padding: 40px var(--edge) 58px; }
-.story-of h2 { margin-bottom: 18px; }
+.story-of h2 { margin: 8px 0 20px; }
 .home-flow .ella-way { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .home-flow .ella-way li + li { border-color: rgba(157, 68, 85, .22); }
 .home-flow .ella-way strong { font-size: 27px; }
@@ -294,7 +294,8 @@
   .home-flow .photo-hero-media { border-radius: 260px 0 0 260px; }
   .home-flow .photo-hero-copy { padding: 48px 48px 48px max(32px, calc((100vw - 1160px) / 2)); }
   .home-flow .story-of { display: grid; grid-template-columns: 44% 1fr; align-items: stretch; }
-  .story-of > img { height: 100%; min-height: 560px; border-radius: 0 280px 0 0; }
+  /* The whole portrait shows and stays beside the letter while it scrolls. */
+  .story-of > img { position: sticky; top: 116px; align-self: start; height: auto; max-height: calc(100vh - 100px); min-height: 0; aspect-ratio: 4 / 5; border-radius: 0 clamp(120px, 15vw, 260px) clamp(60px, 7vw, 120px) 0; }
   .story-of > div { align-self: center; max-width: 720px; padding: 72px 64px; }
   .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
   .home-flow .way-card:nth-child(n) .way-media { margin: 0; aspect-ratio: 1; }
@@ -309,3 +310,4 @@
   .home-flow .lh-float-a { right: calc(var(--edge) - 6px); }
   .home-flow .lh-float-b { right: calc(var(--edge) + 386px); bottom: 84px; }
 }
+@media (min-width: 1200px) { .story-of > img { top: 76px; } }

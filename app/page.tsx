@@ -32,7 +32,7 @@ export default async function Home(){
   ["questions",<LifeQuestions/>],
   ["who",<section className="duo band">
     <img src="/photos/writing.webp" alt="" loading="lazy"/>
-    <div className="duo-copy"><p className="ui-eyebrow">Who we are</p><blockquote className="font-display"><Accent text={about.belief}/></blockquote><p>{about.beliefText}</p><Link href="/about#story" className="ui-link">Read the story of Ella <ArrowRight size={16}/></Link></div>
+    <div className="duo-copy"><p className="ui-eyebrow">Who we are</p><blockquote className="font-display"><Accent text={about.belief}/></blockquote><p>{about.beliefText}</p><Link href="/about#story" className="ui-link">Read a letter from Ella <ArrowRight size={16}/></Link></div>
   </section>],
   ["coach",coach&&<section className="coach band">
     {coach.has_photo?<img src={"/api/site/coach-photo?v="+coach.v} alt={coach.coach_name} className="coach-photo"/>:<span className="coach-photo coach-photo-blank font-display">{String(coach.coach_name).charAt(0)}</span>}

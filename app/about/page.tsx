@@ -3,6 +3,7 @@ import {ArrowRight, CalendarCheck, HeartHandshake, NotebookPen, Sparkles, Target
 import {PageHero} from "@/components/page-hero";
 import {SiteFooter} from "@/components/site-footer";
 import {siteContent} from "@/lib/site";
+import {STORY_PHOTO} from "@/lib/about";
 import {Accent} from "@/components/accent";
 import {RichText} from "@/components/rich-text";
 import {WhyElla} from "@/components/why-ella";
@@ -35,8 +36,8 @@ export default async function About() {
       </section>
 
       <section id="story" className="story-of band">
-        <img src={storyPhoto || "/photos/terrace.webp"} alt="" loading="lazy" />
-        <div><h2 className="accent-title font-display"><Accent text={about.storyTitle} /></h2><RichText text={about.story} /></div>
+        <img src={storyPhoto || STORY_PHOTO} alt={storyPhoto ? "" : "Ella speaking into a microphone"} />
+        <div><p className="ui-eyebrow">{about.storyLabel}</p><h2 className="accent-title font-display"><Accent text={about.storyTitle} /></h2><RichText text={about.story} /></div>
       </section>
 
       {coach && <section className="coach band">

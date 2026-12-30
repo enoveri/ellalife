@@ -1,20 +1,35 @@
 /**
  * Words on the About page, some also on the home page. Ella changes them in Studio > Website > About page.
- * These originals come from her welcome letters and from how the app works. *Stars* mark the rose italic words.
+ * These originals come from her own letters and from how the app works. *Stars* mark the rose italic words.
  */
 export const ABOUT = {
   title: "You can always *begin again.*",
   intro: "Ella is a home for personal growth: a place to dream honestly, plan kindly and keep going.",
   belief: "The life you desire deserves your *attention, intention* and *effort.*",
   beliefText: "Whether you are discovering personal development for the first time, trying to become more consistent or simply looking for a fresh start, you have a place here.",
-  storyTitle: "The story of *Ella.*",
-  story: `Ella was created around that simple belief.
+  storyLabel: "A letter from Ella",
+  storyTitle: "A new chapter. A\u00a0new\u00a0way of *becoming.*",
+  story: `Hello everyone! 🤎
 
-Here we explore journaling, scripting, affirmations, vision boards, goal-setting, intentional routines and the everyday practices that support personal growth.
+I'm so excited to finally introduce something very close to my heart: **ELLA — Become What You Imagine.**
 
-But we do more than talk about these ideas. We learn how to put them into practice.
+Ella is a curated lifestyle brand inspired by beautiful living, intentional choices, personal growth, and the little things that make everyday life special.
 
-> You do not need to have everything figured out. You only need to begin.`,
+Through Ella, I will be bringing you thoughtfully handpicked lifestyle products, beautiful home accessories, meaningful gifts, journals, planners, affirmation cards, and other tools designed to inspire you to live intentionally and embrace the woman you're becoming.
+
+But Ella is more than the products. It's about creating a life that reflects your dreams, values, personality, and aspirations.
+
+Think beautiful things with meaning. Thoughtful gifts. Inspiring stationery. Little reminders to dream, grow, and become.
+
+🌿 **Our philosophy: Become What You Imagine.**
+
+I'm looking forward to sharing this journey with you, introducing our collections, and building a community of people who appreciate beautiful things and intentional living.
+
+Thank you for being part of this new chapter.
+
+Welcome to **ELLA**. 🤎
+
+> Beautiful things. Intentional living. Becoming, every day.`,
   whyTitle: "Growth feels lighter when *someone walks with you.*",
   why1Title: "Personal, never copy and paste",
   why1Text: "Ella reads your goal herself, replies privately and builds the next steps with you.",
@@ -38,6 +53,8 @@ How do I make time for me?
 Where did my confidence go?
 What is my next step?`,
 };
+/** Ella's photo beside the letter, until she uploads another in Studio. */
+export const STORY_PHOTO = "/photos/ella.webp";
 export type About = typeof ABOUT;
 export type AboutKey = keyof About;
 export const ABOUT_KEYS = Object.keys(ABOUT) as AboutKey[];

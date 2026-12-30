@@ -2,7 +2,7 @@ import Link from "next/link";
 import {CheckCircle2, ExternalLink} from "lucide-react";
 import {requireAdmin} from "@/lib/auth/admin";
 import {db} from "@/lib/programs";
-import {ABOUT, aboutLimit, mergeAbout, MAX_QUESTIONS, type AboutKey} from "@/lib/about";
+import {ABOUT, aboutLimit, mergeAbout, MAX_QUESTIONS, STORY_PHOTO, type AboutKey} from "@/lib/about";
 import {ImageField} from "@/components/image-field";
 import {saveAbout} from "../actions";
 export const dynamic = "force-dynamic";
@@ -34,12 +34,12 @@ export default async function AboutEditor({searchParams}: {searchParams: Promise
       {q.error && <p role="alert" className="ui-card-tint p-3 text-[14px] text-[#833646]">Your words are saved, but that photo couldn't be used. Try a JPEG or PNG.</p>}
       <form action={saveAbout} className="space-y-5">
         <div className="ui-card space-y-4 p-4">
-          <div><h2 className="font-display text-[22px]">The story of Ella</h2>
+          <div><h2 className="font-display text-[22px]">Your letter and photo</h2>
             <p className="mt-1 text-[13.5px] text-[#785c58]">Write it the way you would tell a friend. These may help you start:</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[13.5px] text-[#785c58]"><li>What was happening in your life before Ella?</li><li>What changed, and what did you learn?</li><li>Why did you start Ella, and who is it for?</li><li>What do you hope people feel when they join?</li></ul></div>
-          <ImageField name="story_photo" current={row?.has_photo ? "/api/site/story-photo?v=" + row.v : null} max={1100} label="Add a story photo" removeName={row?.has_photo ? "remove_story_photo" : undefined} />
-          {box("storyTitle", "Title")}
-          {box("story", "Your story", 14, "Leave an empty line between paragraphs. Start a line with > to make it a quote, or ## for a small heading.")}
+          <ImageField name="story_photo" current={row?.has_photo ? "/api/site/story-photo?v=" + row.v : STORY_PHOTO} max={1100} label="Add a story photo" removeName={row?.has_photo ? "remove_story_photo" : undefined} />
+          {box("storyLabel", "Small line above the title")}{box("storyTitle", "Title")}
+          {box("story", "Your letter", 18, "Leave an empty line between paragraphs. Put **two stars** around words to make them bold. Start a line with > to make it a quote, or ## for a small heading.")}
           {save}
         </div>
         <div className="ui-card space-y-4 p-4">
