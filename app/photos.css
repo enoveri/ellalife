@@ -169,10 +169,21 @@
 .qn .lq-face { position: absolute; z-index: 1; top: -12px; left: 50%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFCFA, 0 4px 10px rgba(60, 18, 28, .25); }
 .qn[data-shape=square] .lq-face, .qn[data-shape=bubble] .lq-face { left: 14%; }
 .qn[data-shape=heart] .lq-face { top: 0; }
-.qn[data-shape=heart] .qn-text { width: 70%; margin-top: -10%; }
+.qn[data-shape=heart] .qn-text { width: 74%; margin-top: 0; font-size: calc(var(--s) * .098); }
 .qn[data-shape=bubble] .qn-text { margin-top: -14%; width: 78%; }
 .qn[data-shape=arch] .qn-text { margin-top: 10%; }
 .qn[data-shape=flower] .qn-text { width: 68%; }
+.qn[data-shape=star] .qn-text { width: 60%; margin-top: 3%; font-size: calc(var(--s) * .095); }
+.qn[data-shape=tag] .qn-text { margin-top: 16%; }
+.qn[data-shape=tag] .lq-face { left: 12%; top: 6%; }
+.qn[data-shape=leaf] .qn-text { width: 66%; }
+.qn[data-shape=leaf] .lq-face { left: 88%; }
+.qn[data-shape=leaf] .qn-mark { right: auto; left: 10%; top: 2%; rotate: -14deg; }
+.qn[data-shape=drop] .qn-text { margin-top: 22%; width: 70%; }
+.qn[data-shape=ticket] .qn-text { width: 72%; }
+.qn[data-shape=ticket] .lq-face { top: 4%; left: 20%; }
+.qn[data-shape=sun] .qn-text { width: 66%; }
+.qn[data-long]:is([data-shape=star], [data-shape=leaf], [data-shape=ticket]) .qn-text { font-size: calc(var(--s) * .072); }
 .qn-mark { position: absolute; right: -2px; top: -14px; font-size: calc(var(--s) * .3); line-height: 1; color: var(--rose); opacity: .55; rotate: 14deg; }
 @keyframes qn-float { 0%, 100% { transform: translate3d(-5px, 9px, 0) rotate(-3deg); } 30% { transform: translate3d(5px, -4px, 0) rotate(1.5deg); } 55% { transform: translate3d(3px, -13px, 0) rotate(3deg); } 80% { transform: translate3d(-6px, -1px, 0) rotate(-1deg); } }
 @keyframes qn-drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-12deg); } 50% { transform: translate3d(12px, -20px, 0) rotate(12deg); } }
@@ -267,7 +278,7 @@
 }
 @media (min-width: 768px) {
   .band { padding-block: 66px; }
-  .qn { --s: calc(var(--n) * 1.3px); }
+  .qn { --s: calc(var(--n) * var(--vary, 1) * 1.3px); }
   .qn .lq-face { width: 46px; height: 46px; top: -16px; margin-left: -23px; }
   .lq { margin-top: 0; padding-block: 100px 96px; border-radius: 50% 50% 200px 0 / 90px 90px 200px 0; }
   .lq-foot { font-size: 18px; }

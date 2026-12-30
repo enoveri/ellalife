@@ -57,7 +57,7 @@ export default async function AboutEditor({searchParams}: {searchParams: Promise
         </div>
         <div className="ui-card space-y-4 p-4">
           <div><h2 className="font-display text-[22px]">Question notes</h2><p className="mt-1 text-[13.5px] text-[#785c58]">The paper notes scattered down the home page. Their shapes and places change on every visit.</p></div>
-          {box("questions", "Questions", 9, `One on each line, up to ${MAX_QUESTIONS}. Keep each one short, 90 letters at most.`)}
+          {box("questions", "Questions", 16, `One on each line, up to ${MAX_QUESTIONS}. Keep each one short, 90 letters at most. Computers show the most; phones show about 11, picked at random.`)}
         </div>
         <div className="ui-card space-y-4 p-4">
           <h2 className="font-display text-[22px]">The Ella way</h2>

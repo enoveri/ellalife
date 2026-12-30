@@ -51,7 +51,23 @@ How do I stay consistent?
 Why do I feel stuck when life looks fine?
 How do I make time for me?
 Where did my confidence go?
-What is my next step?`,
+What is my next step?
+How do I find my purpose?
+How do I say no without guilt?
+What would I do if I were not afraid?
+How do I let go of the past?
+Why am I always so tired?
+Am I in the right job?
+How do I stop comparing myself?
+How do I save when money is tight?
+Who am I becoming?
+How do I start my own business?
+How do I forgive and move on?
+How do I balance work and family?
+How do I trust myself again?
+What makes me truly happy?
+How do I finish what I start?
+Where do I even begin?`,
 };
 /** Ella's photo beside the letter, until she uploads another in Studio. */
 export const STORY_PHOTO = "/photos/ella.webp";
@@ -60,12 +76,12 @@ export type AboutKey = keyof About;
 export const ABOUT_KEYS = Object.keys(ABOUT) as AboutKey[];
 
 /** The longest text accepted for each box. */
-export const aboutLimit = (k: AboutKey) => k === "story" ? 12000 : k === "questions" ? 900 : /Text$|^intro$|^way/.test(k) ? 400 : 120;
+export const aboutLimit = (k: AboutKey) => k === "story" ? 12000 : k === "questions" ? 2200 : /Text$|^intro$|^way/.test(k) ? 400 : 120;
 
 /** Ella's wording where she has written some, the original everywhere else. */
 export function mergeAbout(saved: unknown): About {
   const s = (saved && typeof saved === "object" ? saved : {}) as Record<string, unknown>;
   return Object.fromEntries(ABOUT_KEYS.map(k => [k, typeof s[k] === "string" && s[k] ? s[k] : ABOUT[k]])) as About;
 }
-export const MAX_QUESTIONS = 8;
-export const questionList = (text: string) => text.split("\n").map(x => x.trim()).filter(Boolean).map(x => x.slice(0, 90)).slice(0, MAX_QUESTIONS);
+export const MAX_QUESTIONS = 24;
+export const questionList = (text: string) => [...new Set(text.split("\n").map(x => x.trim().slice(0, 90)).filter(Boolean))].slice(0, MAX_QUESTIONS);

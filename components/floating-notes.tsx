@@ -7,7 +7,7 @@ import type {Note} from "@/lib/notes";
 const skin = ["#8A5337", "#5C3423", "#A9714B", "#6E4029"], top = ["#E8BAB9", "#F1D9A7", "#C9D3AE", "#E7A98F"];
 /** Simple drawn faces. They are illustrations of "someone like you", not real members. */
 function Face({n}: {n: number}) {
-  const s = skin[n % 4], t = top[(n * 3 + 1) % 4], k = "#2B1814";
+  const again = Math.floor(n / 8), s = skin[(n + again) % 4], t = top[(n * 3 + 1 + again) % 4], k = "#2B1814";
   return (
     <svg viewBox="0 0 64 64" className="lq-face" aria-hidden>
       <rect width="64" height="64" fill={["#FBE3DC", "#EFE6CF", "#E4E9D6", "#F6D5CF"][n % 4]} />
@@ -42,6 +42,14 @@ function Paper({shape, fill}: {shape: Note["shape"]; fill: string}) {
       {shape === "arch" && <path d="M14 196V98a86 92 0 01172 0v98z" />}
       {shape === "blob" && <path d="M168 34c26 26 34 72 16 108-18 35-62 56-104 50S6 144 6 100 34 20 76 8c36-10 70 4 92 26z" />}
       {shape === "bubble" && <path d="M40 8h120a34 34 0 0134 34v84a34 34 0 01-34 34H86l-38 34 4-34H40a34 34 0 01-34-34V42A34 34 0 0140 8z" />}
+      {shape === "star" && <path d="M100 14l25 48 53 9-37 39 8 54-49-24-49 24 8-54-37-39 53-9z" stroke={fill} strokeWidth="26" strokeLinejoin="round" />}
+      {shape === "tag" && <><path d="M64 6h72l48 46v132a10 10 0 01-10 10H26a10 10 0 01-10-10V52z" /><circle cx="100" cy="34" r="10" fill="rgba(69,44,41,.3)" /></>}
+      {shape === "leaf" && <><path d="M8 192C-10 74 62 0 194 8c6 124-62 200-186 184z" /><path d="M8 192C52 140 110 82 170 34" fill="none" stroke="rgba(157,68,85,.2)" strokeWidth="2.5" /></>}
+      {shape === "hexagon" && <path d="M100 16l72 42v84l-72 42-72-42V58z" stroke={fill} strokeWidth="24" strokeLinejoin="round" />}
+      {shape === "clover" && <><circle cx="60" cy="60" r="54" /><circle cx="140" cy="60" r="54" /><circle cx="60" cy="140" r="54" /><circle cx="140" cy="140" r="54" /><circle cx="100" cy="100" r="30" /></>}
+      {shape === "drop" && <path d="M100 2c22 40 88 72 88 120a88 74 0 01-176 0C12 74 78 42 100 2z" />}
+      {shape === "ticket" && <><path d="M4 32h192v46a22 22 0 000 44v46H4v-46a22 22 0 000-44z" /><path d="M12 42h176M12 158h176" fill="none" stroke="rgba(157,68,85,.35)" strokeWidth="1.5" strokeDasharray="5 6" /></>}
+      {shape === "sun" && <>{ring(14, 80, 19)}<circle cx="100" cy="100" r="82" /><circle cx="100" cy="100" r="76" fill="none" stroke="rgba(157,68,85,.3)" strokeWidth="1.5" /></>}
     </svg>
   );
 }
@@ -50,10 +58,14 @@ type Box = {left: number; top: number; right: number; bottom: number};
 type Spot = {left: number; anchor: HTMLElement; dy: number};
 const over = (a: Box, b: Box) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
+const ALWAYS = 8, howMany = (width: number) => width < 768 ? 11 : width < 1024 ? 16 : 24;
+const nowhere = (anchor: HTMLElement): Spot => ({left: -9999, anchor, dy: 0});
+
 /**
  * Finds a random place for every note over the finished page. Notes take no space of their own: they may lie
  * over photos, colour and empty corners, and a place that would hide words or buttons is only used if nothing
  * better turns up. The page is cut into one stretch per note so they end up spread from top to bottom.
+ * The first few are always shown. The rest only fill free places, more of them on larger screens.
  */
 function findSpots(page: HTMLElement, sizes: number[]): Spot[] {
   const at = page.getBoundingClientRect(), width = at.width;
@@ -73,8 +85,10 @@ function findSpots(page: HTMLElement, sizes: number[]): Spot[] {
   const toggle = document.querySelector(".home-about")?.getBoundingClientRect();
   if (toggle?.width) buttons.push(box(toggle, 8));
   const sections = [...page.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.matches(".notes-layer, .site-footer"));
-  const last = sections[sections.length - 1], end = last.offsetTop + last.offsetHeight, taken: Box[] = [], stretch = end / sizes.length;
-  return sizes.map((s, i) => {
+  const last = sections[sections.length - 1], end = last.offsetTop + last.offsetHeight, taken: Box[] = [], shown = Math.min(sizes.length, howMany(width)), first = Math.min(ALWAYS, shown);
+  return sizes.map((s, n) => {
+    if (n >= shown) return nowhere(sections[0]);
+    const extra = n >= first, i = extra ? n - first : n, stretch = end / (extra ? shown - first : first);
     let options: {score: number; left: number; top: number; box: Box}[] = [];
     const look = (from: number, to: number, tries: number) => {
       for (let t = 0; t < tries; t++) {
@@ -92,7 +106,7 @@ function findSpots(page: HTMLElement, sizes: number[]): Spot[] {
     if (!options.some(o => o.score < .05)) look(0, end, 500);
     options = options.sort((a, b) => a.score - b.score);
     const good = options.filter(o => o.score <= options[0].score + .004), pick = good[Math.floor(Math.random() * good.length)];
-    if (!pick) return {left: -9999, anchor: sections[0], dy: 0};
+    if (!pick || (extra && pick.score > .05)) return nowhere(sections[0]);
     taken.push(pick.box);
     const anchor = [...sections].reverse().find(e => e.offsetTop <= pick.top + s / 2) || sections[0];
     return {left: pick.left, anchor, dy: pick.top - anchor.offsetTop};
@@ -122,7 +136,7 @@ export function FloatingNotes({notes: given}: {notes: Note[]}) {
   return (
     <ul className="notes-layer" ref={layer} aria-label="Questions people ask themselves">
       {notes.map(n => (
-        <li key={n.q} className="qn" data-shape={n.shape} data-long={n.q.length > 58 || undefined} style={{"--n": n.size, "--turn": `${n.turn}deg`, transitionDelay: `${n.beat * .6}s`} as React.CSSProperties}>
+        <li key={n.q} className="qn" data-shape={n.shape} data-long={n.q.length > 58 || undefined} style={{"--n": n.size, "--vary": n.vary, "--turn": `${n.turn}deg`, transitionDelay: `${n.beat * .6}s`} as React.CSSProperties}>
           <Link href={askHref(n.q)} prefetch={false} className="qn-float" style={{animationDuration: `${5.5 + n.beat * 3}s`, animationDelay: `-${n.beat * 5}s`}}>
             <Paper shape={n.shape} fill={paper[n.tone]} />
             <Face n={n.face} />
