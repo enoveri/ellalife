@@ -17,7 +17,7 @@ export async function GET(
   if (!uuid.test(id))
     return new Response(null, { status: 404 });
   const [p] =
-    await db()`select p.title,p.category,p.price_ugx,p.duration_days,p.self_paced,p.published,encode(a.image,'base64') image from ella.programs p left join ella.program_art a on a.id=p.art_id where p.id=${id}::uuid`;
+    await db()`select p.title,p.category,p.price_ugx,p.duration_days,p.self_paced,p.published,encode(a.image,'base64') image,a.file from ella.programs p left join ella.program_art a on a.id=p.art_id where p.id=${id}::uuid`;
   if (!p) return new Response(null, { status: 404 });
   if (!p.published) {
     const { data } = await auth.getSession();
@@ -27,7 +27,7 @@ export async function GET(
   const dir = process.cwd() + "/public/course-art/";
   const bytes = p.image
     ? Buffer.from(p.image, "base64")
-    : await readFile(dir + p.category + ".webp");
+    : await readFile(dir + (p.file || p.category + ".webp"));
   const headers = {
     "Cache-Control": p.published
       ? "public, max-age=300, s-maxage=3600"
