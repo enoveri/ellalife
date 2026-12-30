@@ -311,3 +311,11 @@
   .home-flow .lh-float-b { right: calc(var(--edge) + 386px); bottom: 84px; }
 }
 @media (min-width: 1200px) { .story-of > img { top: 76px; } }
+
+/* Link to Ella's letter, on the first screen of the home page */
+.lh-letter { display: inline-flex; align-items: center; gap: 11px; align-self: flex-start; width: fit-content; min-height: 48px; margin-top: 6px; padding-right: 8px; font-size: 15.5px; font-weight: 600; color: #fff; }
+.lh-letter img { width: 48px; height: 48px; object-fit: cover; object-position: 50% 28%; border: 2px solid #fff; border-radius: 50%; box-shadow: var(--shadow-md); }
+.lh-letter span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+@media (min-width: 1024px) { .lh-letter { color: var(--rose-deep); } .lh-letter img { width: 54px; height: 54px; } }
+/* Short phones: less empty photo, so the buttons are not hidden behind the tab bar. */
+@media (max-width: 767px) and (max-height: 700px) { .lh-space { min-height: 96px; } .home-flow .lh-copy { padding-top: 60px; } }

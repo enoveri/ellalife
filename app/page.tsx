@@ -2,7 +2,7 @@ import {Fragment} from "react";import {CourseCard,RateCredit} from "@/components
 import Image from "next/image";import Link from "next/link";
 import {ArrowRight,ChevronRight,CalendarCheck,Compass,HeartHandshake,Quote,Lock,Smartphone,Wallet,Clock} from "lucide-react";
 import {ProductCard} from "@/components/product-card";import {PostCard} from "@/components/post-card";import {listProducts} from "@/lib/shop";
-import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {questionList} from "@/lib/about";import {scatter} from "@/lib/notes";import {FloatingNotes} from "@/components/floating-notes";
+import {db} from "@/lib/programs";import {siteContent} from "@/lib/site";import {listed} from "@/lib/seo";import {SiteFooter} from "@/components/site-footer";import {LifeQuestions} from "@/components/life-questions";import {WhyElla} from "@/components/why-ella";import {Accent} from "@/components/accent";import {STORY_PHOTO,questionList} from "@/lib/about";import {scatter} from "@/lib/notes";import {FloatingNotes} from "@/components/floating-notes";
 export const dynamic="force-dynamic";
 export const metadata=listed("/","Ella | Become What You Imagine","Life coaching in Uganda: guided programs, personal guidance, a private journal and a community for the life you are growing into.");
 
@@ -27,7 +27,7 @@ const faqs=[
 async function featuredPrograms(){try{return await db()`select id,title,description,duration_days,self_paced,price_ugx,category,art_id,design_version from ella.programs where published order by created_at desc limit 3`}catch{return []}}
 
 export default async function Home(){
-  const [{coach,about,posts,stories},programs,products]=await Promise.all([siteContent(),featuredPrograms(),listProducts().catch(()=>[])]);const featured=products.filter(p=>p.featured&&p.left!==0),finds=(featured.length?featured:products).slice(0,8);
+  const [{coach,about,storyPhoto,posts,stories},programs,products]=await Promise.all([siteContent(),featuredPrograms(),listProducts().catch(()=>[])]);const featured=products.filter(p=>p.featured&&p.left!==0),finds=(featured.length?featured:products).slice(0,8);
   const parts:[string,React.ReactNode][]=[
   ["questions",<LifeQuestions/>],
   ["who",<section className="duo band">
@@ -79,6 +79,7 @@ export default async function Home(){
       <h1 className="font-display">Become what you <em>imagine.</em></h1>
       <p className="lh-text">You don’t have to figure life out alone. Ella helps you turn a dream into a plan, and a plan into the way you live.</p>
       <div className="flex flex-wrap gap-2 pt-1"><Link href="/programs" className="home-cta">Start a program <ArrowRight size={17}/></Link><Link href="/about" className="home-cta-ghost">Who we are</Link></div>
+      <Link href="/about#story" className="lh-letter pressable"><img src={storyPhoto||STORY_PHOTO} alt=""/><span>{about.storyLabel}</span><ArrowRight size={16}/></Link>
     </div>
   </section>
   {parts.map(([key,part])=>part?<Fragment key={key}>{part}</Fragment>:null)}
