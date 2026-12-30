@@ -91,7 +91,7 @@ export default async function Centre({
       <h1 className="font-display text-4xl">Notification Centre</h1>
       <p>
         {p.published ? "Live programme" : "Draft · delivery paused"}. Times use
-        Kampala time. Day 1 begins the morning after enrolment. A custom day
+        Kampala time. Day 1 is the day someone joins, and Day 2 is the next day. A custom day
         replaces the daily template. Untick all channels to disable a message.
       </p>
       <p className="text-sm">

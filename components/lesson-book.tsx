@@ -13,10 +13,10 @@ export const Book = createContext<((lesson: string, save: Saver | null) => void)
 const TURN = 900;
 const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function LessonBook({program, pages, start, next, waiting, hint}: {
+export function LessonBook({program, pages, start, next, waiting}: {
   program: string; pages: BookPage[]; start: string;
   /** The first day that isn't open yet, and how many are still to come. */
-  next: {label: string; when: string; at: number} | null; waiting: number; hint: string;
+  next: {label: string; when: string; at: number} | null; waiting: number;
 }) {
   const router = useRouter();
   const [at, open] = useState(start), [turn, setTurn] = useState<Turn | null>(null), [listed, list] = useState(false);
@@ -153,7 +153,7 @@ export function LessonBook({program, pages, start, next, waiting, hint}: {
                   <footer className="leaf-foot">
                     {!p.done && <button type="button" className="ui-btn" disabled={busy} onClick={finish}>{busy ? <><LoaderCircle size={17} className="animate-spin" />Saving…</> : after ? <>Mark complete and turn the page</> : <>Mark {p.label} complete</>}</button>}
                     {problem && shown && <p role="alert" className="safe-note" data-bad="">{problem}</p>}
-                    {!after && next && <p className="leaf-wait"><Lock size={15} className="shrink-0" /><span><strong>{next.label} opens {next.when}.</strong>{hint && n === 0 ? " " + hint : ""}</span></p>}
+                    {!after && next && <p className="leaf-wait"><Lock size={15} className="shrink-0" /><span><strong>{next.label} opens {next.when}.</strong></span></p>}
                     {!after && !next && p.done && pages.every(x => x.done) && <p className="leaf-wait"><span><strong>You have reached the last page. Well done!</strong></span></p>}
                     <div className="leaf-nav">
                       {before ? <button type="button" onClick={() => go(before.id)} aria-label={"Turn back to " + before.label + ", " + before.title}><ChevronLeft size={18} />{before.label}</button> : <span />}

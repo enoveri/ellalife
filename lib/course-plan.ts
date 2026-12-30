@@ -84,7 +84,10 @@ export function plan(p: any, person: any, now: number) {
     hour = Math.floor((now + 10800000 - today * ms) / 3600000);
   const time = (v: any) => new Date(v).valueOf();
   const joined = time(person.joined),
-    day = today - dateKey(joined);
+    // Counted by ella.program_day, the same count that opens the pages.
+    day = Number(person.day ?? 0),
+    joinedToday = dateKey(joined) === today,
+    joinedHour = Math.floor((joined + 10800000 - dateKey(joined) * ms) / 3600000);
   const lessons: any[] = p.lessons,
     done: string[] = person.done || [],
     count = lessons.filter((l) => done.includes(l.id)).length;
@@ -155,7 +158,7 @@ export function plan(p: any, person: any, now: number) {
       emit("weekly", "weekly-" + today, "/studio" + path);
   }
   if (!person.joined) return out;
-  if (day === 0 && now - joined < ms) emit("welcome");
+  if (joinedToday) emit("welcome");
   if (finished) {
     const age = today - dateKey(time(person.completed));
     if (age === 0 && now - time(person.completed) < ms) emit("complete");
@@ -172,11 +175,18 @@ export function plan(p: any, person: any, now: number) {
     emit("milestone", "milestone-" + mark);
   }
   if (day >= 1 && open) {
-    const daily = rules["day" + day] && !p.self_paced ? "day" + day : "daily";
-    emit(daily, "daily-" + today);
-    if (hour < rules.evening.hour! || !rules.evening.channels.length)
+    const own = rules["day" + day] && !p.self_paced,
+      daily = own ? "day" + day : "daily";
+    // On the day of joining, skip a reminder whose hour had already passed. A message written for Day 1 is always sent.
+    const due = (kind: string) =>
+      !joinedToday || joinedHour < (rules[kind]?.hour ?? 0);
+    if (own || due(daily)) emit(daily, "daily-" + today);
+    if (
+      due("incomplete") &&
+      (hour < rules.evening.hour! || !rules.evening.channels.length)
+    )
       emit("incomplete", "incomplete-" + today);
-    if (!person.savedToday) emit("evening", "evening-" + today);
+    if (!person.savedToday && due("evening")) emit("evening", "evening-" + today);
   }
   const last = Math.max(
     joined,

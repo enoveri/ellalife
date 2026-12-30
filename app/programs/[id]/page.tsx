@@ -49,7 +49,7 @@ export default async function Program({params}:{params:Promise<{id:string}>}){
  </section>
 
  const through=await openThrough(u.id,id)
- const [rows,sessions,resources,[mine]]=await Promise.all([
+ const [rows,sessions,resources]=await Promise.all([
   // A day that isn't open yet gives only its number: no title, no lesson.
   s`with mine as (select l.*,r.answers,g.lesson_id is not null as done,(l.day<=${through}::int or g.lesson_id is not null or r.lesson_id is not null) as open
      from ella.program_lessons l left join ella.program_progress g on g.lesson_id=l.id and g.user_id=${u.id}::uuid left join ella.lesson_responses r on r.lesson_id=l.id and r.user_id=${u.id}::uuid
@@ -58,14 +58,13 @@ export default async function Program({params}:{params:Promise<{id:string}>}){
    from mine l left join ella.program_modules m on m.id=l.module_id order by m.position nulls last,m.id,case when ${p.self_paced}::boolean then 1 else l.day end,l.position,l.title,l.id`,
   s`select s.*,a.recorded_at,a.verified from ella.program_sessions s left join ella.program_attendance a on a.session_id=s.id and a.user_id=${u.id}::uuid where s.program_id=${id}::uuid and s.cancelled_at is null order by starts_at`,
   s`select r.id,r.lesson_id,r.title,r.description,r.kind,r.file_name,r.external_url from ella.program_resources r left join ella.program_lessons l on l.id=r.lesson_id where r.program_id=${id}::uuid and r.archived_at is null and (r.lesson_id is null or l.archived_at is null) order by r.created_at`,
-  s`select extract(epoch from (enrolled_at at time zone 'Africa/Kampala')::date)::bigint*1000 as joined from ella.program_enrollments where program_id=${id}::uuid and user_id=${u.id}::uuid`,
  ])
  const lessons=rows.filter(l=>l.open),locked=rows.filter(l=>!l.open),done=rows.filter(l=>l.done).length
  const resourceList=(list:typeof resources)=><div className="space-y-2">{list.map(r=><a key={r.id} href={"/api/program-resource/"+r.id} className="flex gap-3 items-center rounded-xl border border-[#E8BAB9] bg-white p-3"><FileText size={21} className="text-[#9D4455] shrink-0"/><div className="flex-1 min-w-0"><strong className="text-sm break-words">{r.title}</strong><p className="text-xs opacity-70">{r.kind}{r.description?" · "+r.description:""}</p></div>{r.external_url?<ExternalLink size={17}/>:<Download size={18}/>}</a>)}</div>
 
  // Kampala is three hours ahead of UTC all year, so its midnights sit three hours before UTC ones.
- const joined=Number(mine?.joined||0),today=Math.floor((Date.now()+3*3600000)/DAY)*DAY
- const day=locked.length?Math.min(...locked.map(l=>Number(l.day))):0,on=joined+day*DAY
+ const today=Math.floor((Date.now()+3*3600000)/DAY)*DAY
+ const day=locked.length?Math.min(...locked.map(l=>Number(l.day))):0,on=today+(day-through)*DAY
  const next=day?{label:"Day "+day,when:on-today===DAY?"tomorrow":"on "+new Date(on).toLocaleDateString("en-GB",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"}),at:on-3*3600000}:null
  const pages=lessons.map((l,i)=>({id:String(l.id),label:p.self_paced?"Lesson "+(i+1):"Day "+l.day,title:String(l.title),module:String(l.module_title||""),intro:String(l.body||""),done:!!l.done,
   content:<><Activities blocks={l.blocks} answers={l.answers||{}} program={id} lesson={l.id}/>{resources.some(r=>r.lesson_id===l.id)&&<div className="lesson-extra space-y-2"><h3 className="text-sm font-semibold">For this lesson</h3>{resourceList(resources.filter(r=>r.lesson_id===l.id))}</div>}</>}))
@@ -74,7 +73,7 @@ export default async function Program({params}:{params:Promise<{id:string}>}){
  return <section className="course-detail reading mx-auto max-w-4xl space-y-6 p-5 py-6">
   <header className="reading-top"><img alt="" src={art(p)}/><div className="min-w-0 flex-1"><h1>{p.title}</h1><p className="mt-1.5 text-[14px] text-[#785c58]">{rows.length>0&&done===rows.length?"Programme complete. Well done!":done+" of "+rows.length+(p.self_paced?" lessons":" days")+" complete"}</p><progress aria-label="Your progress" max={Math.max(rows.length,1)} value={done}/></div></header>
   {admin&&!p.self_paced&&rows.length>0&&<p className="text-[14px] text-[#785c58]">You see every day because you are an admin. Learners see one day at a time.</p>}
-  {pages.length>0?<LessonBook program={id} pages={pages} start={(pages.find(x=>!x.done)||pages[pages.length-1]).id} next={next} waiting={locked.length} hint={today===joined&&!admin?"Your Day 1 is tomorrow, and you can read it today.":""}/>
+  {pages.length>0?<LessonBook program={id} pages={pages} start={(pages.find(x=>!x.done)||pages[pages.length-1]).id} next={next} waiting={locked.length}/>
    :<div className={box}><p>{next?<><strong>Your first page opens {next.when}.</strong> It will be here when you come back.</>:"Lessons will appear here when they are ready."}</p></div>}
   <BookingButton program={id} admin={admin}/>
   <div className={box}><h2 className="font-display text-2xl">Resource library</h2>{general.length?resourceList(general):<p className="text-sm opacity-70">Program-wide resources will appear here.</p>}</div>

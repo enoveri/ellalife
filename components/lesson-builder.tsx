@@ -43,7 +43,7 @@ export function Pace({
       <p className="text-xs opacity-70">
         {free
           ? "Learners follow the lesson order at their own pace."
-          : "Learners see one day at a time. Day 1 opens when they join, and each later day opens on its own date at midnight. You always see every day."}
+          : "Learners see one day at a time. Day 1 opens when they join, Day 2 opens the next day, and so on, each at midnight. You always see every day."}
       </p>
     </div>
   );

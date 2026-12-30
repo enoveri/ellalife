@@ -25,14 +25,14 @@ export async function courseAlerts(id: string | null = null) {
   let queued = 0;
   for (const p of programs) {
     const people =
-      await s`select f.user_id uid,f.display_name as name,ella.is_admin(f.user_id) as admin,e.enrolled_at joined,
+      await s`select f.user_id uid,f.display_name as name,ella.is_admin(f.user_id) as admin,e.enrolled_at joined,ella.program_day(e.enrolled_at) as day,
  coalesce(pref.inbox,true) inbox,coalesce(pref.push,true) push,coalesce(pref.mail,true) and f.community_email_notifications and u."emailVerified" as email,pref.subscribed,
  a.done,a.completed,b.saved,b.today as "savedToday"
  from ella.profiles f join ella.course_recipients u on u.id=f.user_id
  left join ella.course_preferences pref on pref.program_id=${p.id} and pref.user_id=f.user_id
  left join ella.program_enrollments e on e.program_id=${p.id} and e.user_id=f.user_id
  left join lateral (select array_agg(g.lesson_id) done,max(g.completed_at) completed from ella.program_progress g join ella.program_lessons l on l.id=g.lesson_id where l.program_id=${p.id} and l.archived_at is null and g.user_id=e.user_id) a on true
- left join lateral (select max(r.updated_at) saved,bool_or(l.day=(now() at time zone 'Africa/Kampala')::date-(e.enrolled_at at time zone 'Africa/Kampala')::date) today from ella.lesson_responses r join ella.program_lessons l on l.id=r.lesson_id where l.program_id=${p.id} and l.archived_at is null and r.user_id=e.user_id) b on true
+ left join lateral (select max(r.updated_at) saved,bool_or(l.day=ella.program_day(e.enrolled_at)) today from ella.lesson_responses r join ella.program_lessons l on l.id=r.lesson_id where l.program_id=${p.id} and l.archived_at is null and r.user_id=e.user_id) b on true
  where not coalesce(u.banned,false) and (e.user_id is not null or pref.subscribed is not null or ella.is_admin(f.user_id) or ${p.announced_at}::timestamptz>now()-interval '1 day')`;
     const members = people.filter((x) => x.joined);
     const recent = (x: any) => now - new Date(x).valueOf() < 7 * 86400000;
@@ -71,7 +71,7 @@ export async function drain(id: string | null) {
     await s`with claim as (select id from ella.course_delivery where state in ('Queued','Retry','Sending') and due<=now() and (${id}::uuid is null or program_id=${id}::uuid) order by due limit 20 for update skip locked),
  moved as (update ella.course_delivery d set state='Sending',due=now()+interval '3 minutes',attempts=attempts+1 from claim where d.id=claim.id returning d.*)
  select m.*,case when split_part(m.event_key,'-',1) in ('daily','incomplete','evening','inactive') then
- not exists(select 1 from ella.program_lessons l where l.program_id=m.program_id and l.archived_at is null and (p.self_paced or m.event_key like 'inactive-%' or l.day=(now() at time zone 'Africa/Kampala')::date-(e.enrolled_at at time zone 'Africa/Kampala')::date)
+ not exists(select 1 from ella.program_lessons l where l.program_id=m.program_id and l.archived_at is null and (p.self_paced or m.event_key like 'inactive-%' or l.day=ella.program_day(e.enrolled_at))
  and not exists(select 1 from ella.program_progress g where g.lesson_id=l.id and g.user_id=m.user_id))
  or (m.created_at at time zone 'Africa/Kampala')::date<>(now() at time zone 'Africa/Kampala')::date
  or (m.event_key like 'inactive-%' and (exists(select 1 from ella.lesson_responses r join ella.program_lessons l on l.id=r.lesson_id where l.program_id=m.program_id and r.user_id=m.user_id and r.updated_at>m.created_at) or exists(select 1 from ella.program_progress g join ella.program_lessons l on l.id=g.lesson_id where l.program_id=m.program_id and g.user_id=m.user_id and g.completed_at>m.created_at))) else false end stale,
